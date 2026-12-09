@@ -14,3 +14,9 @@ __pycache__/
 # 生成物
 out/
 dist/
+
+# 密钥（公开仓库，绝不提交）
+.env
+.env.*
+*.key
+secrets/
