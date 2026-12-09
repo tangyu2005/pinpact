@@ -41,6 +41,16 @@ python -m pinpact check --project cases/D-weather-station \
 python -m pinpact check ... --pins-h out/pins.h
 ```
 
+## 文档索引
+
+| 文档 | 用途 |
+|---|---|
+| [立项书](docs/立项书.md) | 赛道、范围、验收标准、9 周计划、闸门 |
+| [任务看板](docs/任务看板.md) | 8 个板块的推进顺序与过关标准 |
+| [板卡清单](docs/板卡清单.md) | 五块板的 eFuse 记录，案例 F 的前提 |
+| [案例 D 构造说明](cases/D-weather-station/构造说明.md) | 四个坑怎么造、怎么用杜邦线复现 |
+| [样例报告](docs/samples/report-D.md) | 一份真实输出，六条诊断长什么样 |
+
 ## 当前支持
 
 | 项 | 状态 |
@@ -77,8 +87,14 @@ pinpact/
 │   └─ cli.py         # 命令行编排
 ├─ rules/             # 芯片约束表 + 电源规则参数
 ├─ cases/             # A/B/C（ESP32）· D（S3 气象站）· E（C3）
+├─ docs/
+│   ├─ 立项书.md       # 唯一有效的立项文档
+│   ├─ 任务看板.md     # 8 个板块 + 闸门
+│   ├─ 板卡清单.md     # 五块 ESP32 板的 eFuse 记录
+│   └─ samples/        # 样例报告与生成的 pins.h
 ├─ tools/probe.py     # .eprj3 结构探针
-└─ tests/run_smoke.py
+├─ tests/run_smoke.py
+└─ .github/workflows/ci.yml
 ```
 
 ## 测试
