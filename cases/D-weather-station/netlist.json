@@ -1,0 +1,107 @@
+{
+  "name": "weather-station",
+  "source": "合成工程（案例 D），用于跑通流水线与演示；结构按 .eprj3 解析后的规范网表手写",
+  "components": [
+    {
+      "ref": "U1",
+      "value": "ESP32-S3-WROOM-1-N8R8",
+      "footprint": "WROOM-1",
+      "pins": [
+        {"pin": "5", "name": "IO5", "net": "RAIN_PULSE"},
+        {"pin": "8", "name": "IO8", "net": "I2C_SDA"},
+        {"pin": "9", "name": "IO9", "net": "I2C_SCL"},
+        {"pin": "35", "name": "IO35", "net": "SD_CS"},
+        {"pin": "36", "name": "IO36", "net": "SD_SCK"},
+        {"pin": "37", "name": "IO37", "net": "SD_MISO"},
+        {"pin": "38", "name": "IO38", "net": "SD_MOSI"},
+        {"pin": "43", "name": "IO43", "net": "UART0_TX"},
+        {"pin": "44", "name": "IO44", "net": "UART0_RX"},
+        {"pin": "45", "name": "IO45", "net": "BOOT_KEY"},
+        {"pin": "2", "name": "3V3", "net": "3V3"},
+        {"pin": "1", "name": "GND", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "U2",
+      "value": "BME280",
+      "footprint": "LGA-8",
+      "pins": [
+        {"pin": "1", "name": "VDD", "net": "3V3"},
+        {"pin": "2", "name": "GND", "net": "GND"},
+        {"pin": "3", "name": "SDA", "net": "I2C_SDA"},
+        {"pin": "4", "name": "SCL", "net": "I2C_SCL"}
+      ]
+    },
+    {
+      "ref": "U3",
+      "value": "SSD1306-OLED",
+      "footprint": "4PIN-HEADER",
+      "pins": [
+        {"pin": "1", "name": "VDD", "net": "VCC_3V3"},
+        {"pin": "2", "name": "GND", "net": "GND"},
+        {"pin": "3", "name": "SDA", "net": "I2C_SDA"},
+        {"pin": "4", "name": "SCL", "net": "I2C_SCL"}
+      ]
+    },
+    {
+      "ref": "U4",
+      "value": "microSD",
+      "footprint": "TF-01",
+      "pins": [
+        {"pin": "1", "name": "VDD", "net": "VCC_3V3"},
+        {"pin": "2", "name": "GND", "net": "GND"},
+        {"pin": "3", "name": "CS", "net": "SD_CS"},
+        {"pin": "4", "name": "SCK", "net": "SD_SCK"},
+        {"pin": "5", "name": "MISO", "net": "SD_MISO"},
+        {"pin": "6", "name": "MOSI", "net": "SD_MOSI"}
+      ]
+    },
+    {
+      "ref": "U5",
+      "value": "TP4056",
+      "footprint": "SOP-8",
+      "pins": [
+        {"pin": "1", "name": "VIN", "net": "VBUS"},
+        {"pin": "2", "name": "BAT", "net": "VBAT"},
+        {"pin": "3", "name": "OUT", "net": "3V3"},
+        {"pin": "4", "name": "GND", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "J1",
+      "value": "USB-C-16P",
+      "footprint": "TYPE-C-16P",
+      "pins": [
+        {"pin": "1", "name": "VBUS", "net": "VBUS"},
+        {"pin": "2", "name": "GND", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "BT1",
+      "value": "18650-HOLDER",
+      "footprint": "BAT-HOLDER",
+      "pins": [
+        {"pin": "1", "name": "+", "net": "VBAT"},
+        {"pin": "2", "name": "-", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "SW1",
+      "value": "TACT-SW",
+      "footprint": "SW-SMD-3X4",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "BOOT_KEY"},
+        {"pin": "2", "name": "2", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "R6",
+      "value": "10K",
+      "footprint": "0402",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "BOOT_KEY"},
+        {"pin": "2", "name": "2", "net": "3V3"}
+      ]
+    }
+  ]
+}

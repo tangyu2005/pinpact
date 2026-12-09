@@ -1,0 +1,98 @@
+# PinPact（引脚契约）
+
+把**嘉立创EDA 工程的原理图网表**和**固件源码**放在一起，找出「硬件改了、代码没改」的引脚，
+并在投板前拦住那些会让板子起不来的隐性错误。
+
+> 状态：`v0.1.0` · 骨架可跑 · 规则表为 `draft`（引脚编号待逐条复核）
+
+---
+
+## 它能回答的唯一问题
+
+**图纸和代码，是不是在说同一件事。**
+
+不判断电路设计好坏，不算阻抗，不看纹波，不替你选器件。
+
+---
+
+## 快速开始
+
+```bash
+# 1) 检查（案例 D：ESP32-S3 气象站，故意埋了四个坑）
+python -m pinpact check \
+  --project cases/D-weather-station \
+  --firmware cases/D-weather-station/firmware \
+  --mcu esp32s3 --module wroom-1-n8r8 \
+  --out cases/D-weather-station/report.md \
+  --expect cases/D-weather-station/expected.json
+```
+
+期望输出：`致命 2 · 警告 2 · 建议 2`，退出码 `1`。
+
+```bash
+# 2) 自动修复引脚脱钩（会写 .bak，改完自动复检）
+python -m pinpact check --project cases/D-weather-station \
+  --firmware cases/D-weather-station/firmware \
+  --mcu esp32s3 --module wroom-1-n8r8 --fix
+```
+
+```bash
+# 3) 生成 pins.h（由网表反向生成，作为唯一可信源）
+python -m pinpact check ... --pins-h out/pins.h
+```
+
+## 当前支持
+
+| 项 | 状态 |
+|---|---|
+| 芯片 | ESP32（经典）、ESP32-S3、ESP32-C3 —— 规则表均为 `draft` |
+| 输入 | 规范化 `netlist.json`；`.eprj3` 直接解析**待实现**（W2 探针周） |
+| 检查 | 引脚脱钩、芯片/模组约束（strapping / Flash / PSRAM / UART0 / USB）、只输入脚当输出、电源网络孤立与命名分裂 |
+| 输出 | `report.md`、`pins.h`、`--json`、退出码（可做 CI 门禁） |
+| 修复 | 仅引脚脱钩，只改三类位置，改前 `.bak`，改后 L1 复检 |
+| 未做 | LLM 语义层（补漏与解释）、L2 编译复检、`.eprj3` 解析 |
+
+## 规则表状态说明
+
+`rules/*.yaml` 顶部有 `status: draft | verified`。
+
+- `draft`：引脚编号来自 datasheet 记忆，**未逐条复核**，报告里会打提示条；
+- `verified`：已按 `arduino-esp32` 的 `variants/<board>/pins_arduino.h`
+  与 `esp-idf` 的 `soc/*.h` 逐条核对过。
+
+把 `draft` 当结论用是会翻车的——这也是本项目自己的一条工程纪律：
+**带前提的规则必须在 `precondition` 字段写明，报告原样展示，不许静默按最坏情况报致命。**
+
+## 目录
+
+```
+pinpact/
+├─ pinpact/           # 源码
+│   ├─ model.py       # 数据结构（无判断逻辑）
+│   ├─ netlist.py     # 网表载入（.eprj3 解析待实现）
+│   ├─ scan.py        # 固件静态扫描
+│   ├─ rules.py       # 规则加载与判定
+│   ├─ report.py      # Markdown / pins.h 渲染
+│   ├─ fix.py         # 最小补丁
+│   └─ cli.py         # 命令行编排
+├─ rules/             # 芯片约束表 + 电源规则参数
+├─ cases/             # A/B/C（ESP32）· D（S3 气象站）· E（C3）
+├─ tools/probe.py     # .eprj3 结构探针
+└─ tests/run_smoke.py
+```
+
+## 测试
+
+```bash
+python tests/run_smoke.py
+```
+
+不依赖 pytest，直接跑通案例 D 的三条断言：计数、退出码、修复后脱钩消失。
+
+## 设计边界（写死，不接受临时放宽）
+
+1. 诊断必须带 `severity` + 位号或 `文件:行号`，缺一视为不合格输出；
+2. 修复只改 `pins.h` / `#define` 引脚宏 / `pinMode` 字面量；
+3. 复检最多 3 轮，超限报「需人工介入」，不许循环；
+4. 无模型、无网络时全功能降级为纯规则，不崩；
+5. 报告全中文，禁用「可能」「建议考虑」这类模糊措辞。

@@ -1,0 +1,85 @@
+"""冒烟测试：不依赖 pytest，直接 python tests/run_smoke.py。
+
+覆盖三条断言：
+1. 案例 D 的诊断计数与 ID 集合符合 expected.json；
+2. 有致命项时退出码为 1；
+3. --fix 能改对那行，且复检后脱钩消失。
+"""
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from pinpact import cli, fix, report  # noqa: E402
+from pinpact.netlist import load_netlist  # noqa: E402
+from pinpact.rules import load_profile, run_all  # noqa: E402
+from pinpact.scan import scan_dir  # noqa: E402
+
+CASE = ROOT / "cases" / "D-weather-station"
+FW = CASE / "firmware"
+RULES = ROOT / "rules"
+MCU, MODULE = "esp32s3", "wroom-1-n8r8"
+
+
+def _diags(fw: Path):
+    netlist = load_netlist(CASE)
+    facts = scan_dir(fw)
+    profile = load_profile(RULES, MCU)
+    return run_all(netlist, facts, profile, MODULE), netlist
+
+
+def main() -> int:
+    diags, netlist = _diags(FW)
+    c = report.counts(diags)
+    ids = {d.id for d in diags}
+
+    assert c == {"fatal": 2, "warn": 2, "info": 2}, f"计数不对：{c}"
+    for want in ("PIN_MISMATCH", "S3_PSRAM_OCTAL", "S3_STRAPPING", "PWR_NAME_SPLIT",
+                 "FACT_NO_NET", "S3_UART0"):
+        assert want in ids, f"缺少 {want}"
+    for bad in ("PWR_ORPHAN", "S3_FLASH", "NET_NO_FACT", "INPUT_ONLY_AS_OUTPUT"):
+        assert bad not in ids, f"不该出现 {bad}"
+
+    mismatch = next(d for d in diags if d.id == "PIN_MISMATCH")
+    assert mismatch.code.endswith("sensors.h:5"), f"定位不对：{mismatch.code}"
+    assert "GPIO5" in mismatch.message and "GPIO4" in mismatch.message
+
+    pins_h = report.render_pins_h(netlist)
+    assert "PIN_RAIN_PULSE" in pins_h and " 5 " in pins_h, pins_h
+
+    rc = cli.main([
+        "check", "--project", str(CASE), "--firmware", str(FW),
+        "--mcu", MCU, "--module", MODULE,
+        "--expect", str(CASE / "expected.json"),
+    ])
+    assert rc == 1, f"退出码应为 1，实际 {rc}"
+
+    tmp_root = ROOT / ".tmp_smoke"
+    if tmp_root.exists():
+        shutil.rmtree(tmp_root, ignore_errors=True)
+    tmp_root.mkdir(parents=True)
+    try:
+        tmp_fw = tmp_root / "firmware"
+        shutil.copytree(FW, tmp_fw)
+        patches = fix.plan(diags)
+        applied = fix.apply(patches, tmp_fw)
+        assert applied and applied[0].ok, f"修复失败：{applied}"
+        text = (tmp_fw / "sensors.h").read_text(encoding="utf-8")
+        assert "#define RAIN_PIN     5" in text, text
+        assert (tmp_fw / "sensors.h.bak").is_file(), "没留备份"
+        after, _ = _diags(tmp_fw)
+        assert "PIN_MISMATCH" not in {d.id for d in after}, "修复后仍有脱钩"
+    finally:
+        shutil.rmtree(tmp_root, ignore_errors=True)
+
+    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,290 @@
+"""规则层：芯片约束库 + 一致性检查 + 电源网络检查。
+
+规则数据放在 rules/*.yaml，本文件只做加载与判定。
+判定结果一律是 Diagnostic，且必须能指到"位号 / 引脚 / 文件:行号"。
+"""
+from __future__ import annotations
+
+import fnmatch
+import re
+from pathlib import Path
+
+import yaml
+
+from .model import (
+    Diagnostic,
+    McuProfile,
+    Netlist,
+    PinFact,
+    RuleGroup,
+)
+
+# ---------- 名字相似度：用 token 重叠粗匹配，宁少报不乱猜 ----------
+
+_STOP = {"pin", "p", "io", "gpio", "num", "port", "n"}
+
+
+def tokenize(name: str) -> set[str]:
+    raw = re.split(r"[^A-Za-z0-9]+", (name or "").lower())
+    tokens: set[str] = set()
+    for t in raw:
+        if not t or t in _STOP:
+            continue
+        # LED_STATUS -> 不拆；但 SDA1 -> sda
+        m = re.fullmatch(r"([a-z]+)(\d+)", t)
+        tokens.add(m.group(1) if m else t)
+    return tokens
+
+
+def similarity(a: str, b: str) -> float:
+    ta, tb = tokenize(a), tokenize(b)
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+# ---------- 规则加载 ----------
+
+
+def load_profile(rules_dir: Path, mcu: str) -> McuProfile:
+    path = rules_dir / f"{mcu}.yaml"
+    if not path.is_file():
+        raise FileNotFoundError(f"没有 {mcu} 的约束表：{path}")
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    groups = [
+        RuleGroup(
+            id=g["id"],
+            severity=g.get("severity", "warn"),
+            pins=[int(x) for x in g.get("pins", [])],
+            title=g.get("title", g["id"]),
+            message=g.get("message", ""),
+            hint=g.get("hint", ""),
+            precondition=g.get("precondition", ""),
+            source=g.get("source", ""),
+            applies_to=g.get("applies_to"),
+            enabled=bool(g.get("enabled", True)),
+        )
+        for g in data.get("groups", [])
+    ]
+    return McuProfile(
+        mcu=data.get("mcu", mcu),
+        status=data.get("status", "draft"),
+        source=data.get("source", ""),
+        groups=groups,
+        input_only=[int(x) for x in data.get("input_only", [])],
+        uart0=[int(x) for x in data.get("uart0", [])],
+    )
+
+
+# ---------- 检查一：图纸与代码的引脚契约 ----------
+
+
+def check_consistency(
+    netlist: Netlist, facts: list[PinFact], threshold: float = 0.30
+) -> list[Diagnostic]:
+    out: list[Diagnostic] = []
+    gpio_map = netlist.gpio_map()
+    mcu = netlist.find_mcu()
+    nets = netlist.nets()
+
+    def net_ref(name: str) -> str:
+        for p in nets.get(name, []):
+            if p.ref != mcu.ref:
+                return p.ref
+        return ""
+
+    define_facts = [f for f in facts if f.kind in ("define", "const")]
+    matched_nets: set[str] = set()
+
+    for fact in define_facts:
+        best_net, best_gpio, best_score = "", -1, 0.0
+        for gpio, net in gpio_map.items():
+            score = similarity(fact.name, net)
+            if score > best_score:
+                best_net, best_gpio, best_score = net, gpio, score
+
+        if best_score >= threshold and best_gpio >= 0:
+            matched_nets.add(best_net)
+            expect = best_gpio
+            if fact.value != expect:
+                out.append(
+                    Diagnostic(
+                        id="PIN_MISMATCH",
+                        severity="fatal",
+                        title="引脚脱钩",
+                        message=(
+                            f"图纸把 {best_net} 放在 GPIO{expect}，"
+                            f"代码写的是 GPIO{fact.value}（{fact.name}）。"
+                        ),
+                        ref=net_ref(best_net),
+                        pin=f"GPIO{expect}",
+                        gpio=expect,
+                        code=fact.where,
+                        hint=f"改代码为 {expect}，或把该器件改接 GPIO{fact.value}。",
+                    )
+                )
+            continue
+
+        # 名字对不上但 GPIO 已被占用：可能是同一总线的别名（如 OLED 与传感器共用 I2C），不报
+        if fact.value in gpio_map:
+            matched_nets.add(gpio_map[fact.value])
+            continue
+
+        out.append(
+            Diagnostic(
+                id="FACT_NO_NET",
+                severity="info",
+                title="固件引脚在网表中无连接",
+                message=f"{fact.name} = GPIO{fact.value}，但工程里没有网络连到这个脚。",
+                code=fact.where,
+                hint="确认该外设是否漏画，或该引脚是否仅为软件占位。",
+            )
+        )
+
+    # 反向：网表里有信号，但固件里找不到对应定义
+    for gpio, net in gpio_map.items():
+        if net in matched_nets:
+            continue
+        if any(f.value == gpio for f in define_facts):
+            continue
+        out.append(
+            Diagnostic(
+                id="NET_NO_FACT",
+                severity="info",
+                title="网表信号在固件中未定义",
+                message=f"{net}（GPIO{gpio}）在工程里有连接，固件里找不到对应引脚定义。",
+                ref=net_ref(net),
+                pin=f"GPIO{gpio}",
+                gpio=gpio,
+                hint="确认是否需要为该信号补一个引脚宏；若由库自行管理可忽略。",
+            )
+        )
+    return out
+
+
+# ---------- 检查二：芯片级 / 模组级约束 ----------
+
+
+def check_chip(
+    netlist: Netlist, profile: McuProfile, module: str, facts: list[PinFact]
+) -> list[Diagnostic]:
+    out: list[Diagnostic] = []
+    gpio_map = netlist.gpio_map()
+    mcu = netlist.find_mcu()
+
+    for g in profile.groups:
+        if not g.enabled:
+            continue
+        if g.applies_to and not fnmatch.fnmatch(module.lower(), g.applies_to.lower()):
+            continue
+        used = [p for p in g.pins if p in gpio_map]
+        if not used:
+            continue
+        detail = "，".join(f"GPIO{p}（{gpio_map[p]}）" for p in used)
+        out.append(
+            Diagnostic(
+                id=g.id,
+                severity=g.severity,
+                title=g.title,
+                message=f"{detail}：{g.message}",
+                ref=mcu.ref,
+                pin=", ".join(f"GPIO{p}" for p in used),
+                gpio=used[0],
+                hint=g.hint,
+                precondition=g.precondition,
+                rule_source=g.source,
+            )
+        )
+
+    # 只输入引脚被当输出用（经典 ESP32 的 34–39）
+    for f in facts:
+        if f.kind == "pinmode" and f.direction.startswith("OUTPUT") and f.value in profile.input_only:
+            out.append(
+                Diagnostic(
+                    id="INPUT_ONLY_AS_OUTPUT",
+                    severity="fatal",
+                    title="只输入引脚被当输出用",
+                    message=f"GPIO{f.value} 只能输入，pinMode 里却设成 {f.direction}，不会有任何输出。",
+                    pin=f"GPIO{f.value}",
+                    gpio=f.value,
+                    code=f.where,
+                    hint="换一个可输出引脚，或改成 INPUT 后只读。",
+                )
+            )
+    return out
+
+
+# ---------- 检查三：电源网络的契约 ----------
+
+_POWER_RE = re.compile(r"(?:^|_)(3V3|3\.3V|5V|VCC|VDD|VBUS|VIN|VBAT|\+3V3|\+5V)(?:_|$)", re.I)
+
+
+def _is_power(name: str) -> bool:
+    if not name or "GND" in name.upper():
+        return False
+    return bool(_POWER_RE.search(name))
+
+
+def _voltage_of(name: str) -> str:
+    u = name.upper()
+    if "3V3" in u or "3.3" in u:
+        return "3V3"
+    if "5V" in u:
+        return "5V"
+    if "VBAT" in u or u.endswith("BAT"):
+        return "VBAT"
+    if "VBUS" in u:
+        return "VBUS"
+    return "OTHER"
+
+
+def check_power(netlist: Netlist, min_connections: int = 2) -> list[Diagnostic]:
+    out: list[Diagnostic] = []
+    nets = netlist.nets()
+    power = {n: pins for n, pins in nets.items() if _is_power(n)}
+
+    for name, pins in power.items():
+        if len(pins) < min_connections:
+            out.append(
+                Diagnostic(
+                    id="PWR_ORPHAN",
+                    severity="fatal",
+                    title="电源网络孤立",
+                    message=f"{name} 只连了 {len(pins)} 个点，等于画了没用。",
+                    ref=pins[0].ref if pins else "",
+                    pin=pins[0].name if pins else "",
+                    hint="确认是否漏连，或把该网络与同名电源合并。",
+                )
+            )
+
+    # 同一电压两种写法：疑似改名漏连
+    by_voltage: dict[str, set[str]] = {}
+    for name in power:
+        by_voltage.setdefault(_voltage_of(name), set()).add(name)
+    for volt, names in by_voltage.items():
+        if volt != "OTHER" and len(names) > 1:
+            out.append(
+                Diagnostic(
+                    id="PWR_NAME_SPLIT",
+                    severity="warn",
+                    title="电源网络命名分裂",
+                    message=f"同一电压出现多种写法：{' / '.join(sorted(names))}，它们之间不连通。",
+                    pin="",
+                    hint="统一成一个网络名；若确实需要隔离，请在两段之间放磁珠或 0Ω 并注明。",
+                )
+            )
+    return out
+
+
+# ---------- 汇总 ----------
+
+
+def run_all(
+    netlist: Netlist, facts: list[PinFact], profile: McuProfile, module: str
+) -> list[Diagnostic]:
+    diags: list[Diagnostic] = []
+    diags += check_consistency(netlist, facts)
+    diags += check_chip(netlist, profile, module, facts)
+    diags += check_power(netlist)
+    diags.sort(key=lambda d: d.sort_key())
+    return diags

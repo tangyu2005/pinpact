@@ -1,0 +1,21 @@
+{
+  "case": "D-weather-station",
+  "mcu": "esp32s3",
+  "module": "wroom-1-n8r8",
+  "counts": {"fatal": 2, "warn": 2, "info": 2},
+  "ids": [
+    "PIN_MISMATCH",
+    "S3_PSRAM_OCTAL",
+    "S3_STRAPPING",
+    "PWR_NAME_SPLIT",
+    "FACT_NO_NET",
+    "S3_UART0"
+  ],
+  "forbid_ids": [
+    "PWR_ORPHAN",
+    "S3_FLASH",
+    "NET_NO_FACT",
+    "INPUT_ONLY_AS_OUTPUT"
+  ],
+  "note": "致命 2 条必须精确到 文件:行号；修复后 PIN_MISMATCH 应消失"
+}

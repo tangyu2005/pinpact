@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# 修复器产生的备份
+*.bak
+
+# 测试/调试临时目录
+.tmp_smoke/
+.tmp_e2e/
+
+# 生成物
+out/
+dist/

@@ -1,0 +1,34 @@
+mcu: esp32
+status: draft
+source: "ESP32 datasheet (D0WD-V3) · Strapping Pins / Pin Definitions；W1 复核后改 verified"
+
+groups:
+  - id: ESP32_STRAPPING
+    severity: warn
+    pins: [0, 2, 5, 12, 15]
+    title: "strapping 引脚被外部电路占用"
+    message: "上电电平决定启动模式（GPIO0/2/5/15）与 VDD_SDIO 电压（GPIO12=MTDI）。"
+    hint: "确认上电电平；GPIO12 尤其危险，被拉高会把 Flash 电压切到 1.8V。"
+    precondition: "GPIO12 是否致命取决于模组 eFuse（XPD_SDIO_FORCE / XPD_SDIO_TIEH）；已固定 3.3V 的模组不触发"
+    source: "ESP32 datasheet · Strapping Pins"
+
+  - id: ESP32_FLASH
+    severity: fatal
+    pins: [6, 7, 8, 9, 10, 11]
+    applies_to: "*"
+    title: "SPI0 Flash 总线被外接器件占用"
+    message: "GPIO6–11 在 die 上固定接 SPI0 Flash（IO_MUX 直连、不可重映射），外接器件会导致不启动。"
+    hint: "改到其它 IO。自绘 Flash 方案请人工确认焊盘。"
+    precondition: "模组方案不会触发（这六脚不外引）；仅自绘方案需关注"
+    source: "ESP32 datasheet · SPI Flash 管脚"
+
+  - id: ESP32_UART0
+    severity: info
+    pins: [1, 3]
+    title: "默认 UART0 引脚被占用"
+    message: "GPIO1/3 是 ROM 启动日志的默认 UART0。"
+    hint: "确认下载时不会被外设拉死。"
+    source: "ESP32 datasheet · UART0 默认管脚"
+
+input_only: [34, 35, 36, 37, 38, 39]
+uart0: [1, 3]

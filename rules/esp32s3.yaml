@@ -1,0 +1,56 @@
+mcu: esp32s3
+status: draft
+source: "esp-idf soc/esp32s3 + arduino-esp32 variants；W1 逐条复核后状态改为 verified"
+
+# 规则纪律：
+#   severity 只有 fatal / warn / info 三档
+#   applies_to 是模组型号的 glob，不填表示对整颗芯片生效
+#   带前提的规则必须写 precondition，报告会原样展示，不许静默按最坏情况报致命
+#   enabled: false 表示"已知但未复核"，先留位不生效
+
+groups:
+  - id: S3_STRAPPING
+    severity: warn
+    pins: [0, 3, 45, 46]
+    title: "strapping 引脚被外部电路占用"
+    message: "上电电平决定启动模式与 VDD_SPI 电压，外接上拉/下拉可能改变启动路径。"
+    hint: "确认上电电平，或换到普通 IO（如 GPIO47 / 48）。"
+    precondition: "模组 eFuse 未固定 VDD_SPI 时，GPIO45 上电为高会切到 1.8V，3.3V Flash 起不来"
+    source: "ESP32-S3 datasheet · Strapping Pins"
+
+  - id: S3_FLASH
+    severity: fatal
+    pins: [26, 27, 28, 29, 30, 31, 32]
+    applies_to: "wroom-1*"
+    title: "SPI0 Flash 总线被外接器件占用"
+    message: "WROOM-1 的 Flash 固定接在这七脚，外接器件会导致不启动。"
+    hint: "改到其它 IO。"
+    source: "ESP32-S3-WROOM-1 datasheet"
+
+  - id: S3_PSRAM_OCTAL
+    severity: fatal
+    pins: [33, 34, 35, 36, 37]
+    applies_to: "*n*r8*"
+    title: "Octal PSRAM 占用 GPIO33–37"
+    message: "该模组的 PSRAM 走 Octal 模式，固定占用这五脚，外接外设会导致不启动。"
+    hint: "改到 GPIO40 / 41 / 42 或 47 / 48。"
+    source: "ESP32-S3-WROOM-1 datasheet · R8 变体"
+
+  - id: S3_UART0
+    severity: info
+    pins: [43, 44]
+    title: "默认 UART0 引脚被占用"
+    message: "GPIO43/44 是 ROM 启动日志的默认 UART0，接外设会干扰启动日志与下载。"
+    hint: "确认下载时不会被外设拉死；否则换脚。"
+    source: "ESP32-S3 datasheet · UART0 默认管脚"
+
+  - id: S3_USB
+    severity: info
+    pins: [19, 20]
+    title: "USB 引脚被占用"
+    message: "GPIO19/20 为 USB D-/D+，占用后无法使用 USB 下载与 CDC。"
+    hint: "确认是否仍需要 USB；不需要可忽略。"
+    source: "ESP32-S3 datasheet · USB 管脚"
+
+input_only: []
+uart0: [43, 44]
