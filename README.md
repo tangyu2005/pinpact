@@ -1,5 +1,7 @@
 # PinPact（引脚契约）
 
+[![ci](https://github.com/tangyu2005/pinpact/actions/workflows/ci.yml/badge.svg)](https://github.com/tangyu2005/pinpact/actions/workflows/ci.yml)
+
 把**嘉立创EDA 工程的原理图网表**和**固件源码**放在一起，找出「硬件改了、代码没改」的引脚，
 并在投板前拦住那些会让板子起不来的隐性错误。
 
