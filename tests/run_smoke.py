@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import tempfile
@@ -87,7 +88,28 @@ def main() -> int:
     assert before == after, "Agent 只读模式改动了固件文件！"
     assert rc_agent == 1, f"案例 D 有致命项，agent 应返回 1，实际 {rc_agent}"
 
-    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失 / Agent 只读不改文件")
+    # LLM 决策路径：用 mock 把多轮循环、工具回填、终止判断跑一遍（不联网）
+    os.environ["PINPACT_LLM_MOCK"] = "script"
+    try:
+        from pinpact.agent import AgentState, run as run_agent
+        from pinpact.agent import llm
+
+        state = AgentState(
+            project=CASE, firmware=FW, mcu=MCU, module=MODULE,
+            rules_dir=RULES, allow_write=False,
+        )
+        res = run_agent(state, "检查这块板", use_ai=True)
+        assert res.mode == "llm", f"应走 LLM 路径，实际 {res.mode}"
+        names = [s.tool for s in res.steps]
+        assert names[0] == "read_netlist", f"第一步必须是 read_netlist，实际 {names}"
+        assert len(names) >= 5, f"工具调用太少：{names}"
+        assert res.final, "缺少最终结论"
+        assert any(s.result.get("dry_run") for s in res.steps), "只读模式应返回 dry_run"
+        assert llm.config()["mock"] == "script"
+    finally:
+        os.environ.pop("PINPACT_LLM_MOCK", None)
+
+    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失 / Agent 只读不改文件 / mock LLM 循环通过")
     return 0
 
 

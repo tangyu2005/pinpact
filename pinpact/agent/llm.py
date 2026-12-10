@@ -20,6 +20,10 @@ import urllib.request
 
 
 def config() -> dict | None:
+    # mock 模式：不联网、不需要密钥，用来测多轮循环与工具回填的代码路径
+    mock = os.getenv("PINPACT_LLM_MOCK")
+    if mock:
+        return {"key": "mock", "base": "mock://local", "model": "mock", "mock": mock}
     key = (
         os.getenv("PINPACT_LLM_KEY")
         or os.getenv("DEEPSEEK_API_KEY")
@@ -36,8 +40,45 @@ def config() -> dict | None:
     return {"key": key, "base": base.rstrip("/"), "model": model}
 
 
+# mock 脚本：按顺序调完六个工具，最后给结论
+_MOCK_SCRIPT = [
+    "read_netlist",
+    "scan_firmware",
+    "check_rules",
+    "apply_fix",
+    "verify",
+    "write_report",
+]
+
+
+def _mock_chat(messages: list[dict]) -> dict:
+    used = sum(1 for m in messages if m.get("role") == "assistant")
+    if used < len(_MOCK_SCRIPT):
+        name = _MOCK_SCRIPT[used]
+        return {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": f"call_{used}",
+                    "type": "function",
+                    "function": {"name": name, "arguments": "{}"},
+                }
+            ],
+        }
+    return {
+        "role": "assistant",
+        "content": "不能打样：仍有致命项未消除，需人工确认（mock 结论）。",
+    }
+
+
+
 def chat(cfg: dict, messages: list[dict], tools: list[dict], timeout: int = 60) -> dict:
     """一次对话。返回 message（可能带 tool_calls）。"""
+    if cfg.get("mock"):
+        if cfg["mock"] == "fail":
+            raise RuntimeError("mock：模拟模型调用失败（用于测试错误分支）")
+        return _mock_chat(messages)
     body = {
         "model": cfg["model"],
         "messages": messages,

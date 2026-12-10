@@ -157,7 +157,28 @@ def cmd_agent(args: argparse.Namespace) -> int:
         rules_dir=Path(args.rules).resolve() if args.rules else DEFAULT_RULES,
         allow_write=args.apply,
     )
-    result = run_agent(state, args.goal, use_ai=not args.no_ai)
+    from .agent import llm as _llm
+
+    cfg = _llm.config() if not args.no_ai else None
+    if cfg:
+        masked = f"{cfg['key'][:3]}…{cfg['key'][-4:]}"
+        print(f"模型：{cfg['model']} @ {cfg['base']}  key={masked}")
+        if not (cfg["key"].startswith("sk-") or "." in cfg["key"]):
+            print("提示：这个 key 不以 sk- 开头。DeepSeek 的密钥应以 sk- 开头，"
+                  "你复制到的可能是密钥 ID 而不是密钥本身。", file=sys.stderr)
+
+    try:
+        result = run_agent(state, args.goal, use_ai=not args.no_ai)
+    except RuntimeError as e:
+        print(f"\n[模型调用失败] {e}", file=sys.stderr)
+        print(
+            "排查顺序：\n"
+            "  1. key 是否完整（DeepSeek 以 sk- 开头，长度 35/51）；\n"
+            "  2. .env 里是否有空格、引号、换行残留；\n"
+            "  3. 用 --no-ai 验证流程本身是否正常（不依赖模型）。",
+            file=sys.stderr,
+        )
+        return 2
 
     label = {"llm": "模型决策", "deterministic": "确定性流程（无密钥或 --no-ai）"}
     print(f"\nPinPact Agent · {label.get(result.mode, result.mode)} · 目标：{args.goal}")
