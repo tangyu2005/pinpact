@@ -58,7 +58,7 @@ python -m pinpact check ... --pins-h out/pins.h
 | 项 | 状态 |
 |---|---|
 | 芯片 | ESP32（经典）、ESP32-S3、ESP32-C3 —— 规则表均为 `draft` |
-| 输入 | 规范化 `netlist.json`；`.eprj3` 直接解析**待实现**（W2 探针周） |
+| 输入 | 规范化 `netlist.json`；**嘉立创 CLI 导出的原始网表 JSON（`components[].pinInfoMap`）**；`.eprj3` 直接解析**待实现**（W2 探针周） |
 | 检查 | 引脚脱钩、芯片/模组约束（strapping / Flash / PSRAM / UART0 / USB）、只输入脚当输出、电源网络孤立与命名分裂 |
 | 输出 | `report.md`、`pins.h`、`--json`、退出码（可做 CI 门禁） |
 | 修复 | 仅引脚脱钩，只改三类位置，改前 `.bak`，改后 L1 复检 |

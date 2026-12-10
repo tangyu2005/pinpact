@@ -1,0 +1,9 @@
+{
+  "case": "A-ams1117",
+  "mcu": "esp32s3",
+  "module": "",
+  "counts": {"fatal": 0, "warn": 0, "info": 1},
+  "ids": ["NO_MCU"],
+  "forbid_ids": ["PWR_ORPHAN", "PWR_NAME_SPLIT", "PIN_MISMATCH"],
+  "note": "真实工程（AMS1117 降压模块），无 MCU，只验网表解析与电源连通性；零误报是这块板的验收点"
+}

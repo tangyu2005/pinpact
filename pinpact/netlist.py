@@ -12,6 +12,45 @@ from pathlib import Path
 from .model import Component, Netlist, PinRef
 
 
+def _looks_like_jlc(data: dict) -> bool:
+    """识别嘉立创 CLI 导出的网表：components 是对象，元素里有 pinInfoMap。"""
+    comps = data.get("components")
+    if not isinstance(comps, dict) or not comps:
+        return False
+    first = next(iter(comps.values()))
+    return isinstance(first, dict) and "pinInfoMap" in first
+
+
+def from_jlc_netlist(data: dict, source: str = "") -> Netlist:
+    """把 eda.sch_Netlist.getNetlist('EasyEDA'/'JLCEDA') 的 JSON 映射成 NetlistModel。
+
+    原始结构（实测 V4.1.126）：
+        components[内部id] = {
+            props: {Designator, Name, Footprint, Supplier Part, ...},
+            pinInfoMap: {引脚号: {name, number, net}}
+        }
+    """
+    comps: list[Component] = []
+    for key, c in (data.get("components") or {}).items():
+        props = c.get("props") or {}
+        ref = props.get("Designator") or key
+        value = props.get("Name") or props.get("Manufacturer Part") or ""
+        footprint = props.get("Footprint") or props.get("Supplier Footprint") or ""
+        pins: list[PinRef] = []
+        for pkey, p in (c.get("pinInfoMap") or {}).items():
+            pins.append(
+                PinRef(
+                    ref=ref,
+                    pin=str(p.get("number") or pkey),
+                    name=p.get("name") or "",
+                    net=p.get("net") or "",
+                )
+            )
+        comps.append(Component(ref=ref, value=value, footprint=footprint, pins=pins))
+    name = data.get("projectName") or data.get("projectId") or "jlc-netlist"
+    return Netlist(name=str(name), components=comps, source=source)
+
+
 def _from_json(data: dict, source: str = "") -> Netlist:
     comps: list[Component] = []
     for c in data.get("components", []):
@@ -40,15 +79,24 @@ def load_netlist(path: Path) -> Netlist:
     if path.is_dir():
         candidate = path / "netlist.json"
         if candidate.is_file():
-            return _from_json(json.loads(candidate.read_text(encoding="utf-8")), str(candidate))
+            return _load_json_file(candidate)
+        if (path / "jlc_netlist.json").is_file():
+            return _load_json_file(path / "jlc_netlist.json")
         if (path / "project.eprj3").exists() or any(path.glob("*.eprj3")):
             return load_eprj3(path)
-        raise FileNotFoundError(f"{path} 里既没有 netlist.json，也没有 .eprj3 工程")
+        raise FileNotFoundError(f"{path} 里既没有 netlist.json / jlc_netlist.json，也没有 .eprj3 工程")
     if path.suffix.lower() == ".json":
-        return _from_json(json.loads(path.read_text(encoding="utf-8")), str(path))
+        return _load_json_file(path)
     if path.suffix.lower() == ".eprj3":
         return load_eprj3(path)
     raise ValueError(f"不认识的工程输入：{path}")
+
+
+def _load_json_file(path: Path) -> Netlist:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if _looks_like_jlc(data):
+        return from_jlc_netlist(data, str(path))
+    return _from_json(data, str(path))
 
 
 def load_eprj3(path: Path) -> Netlist:

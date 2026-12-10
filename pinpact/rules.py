@@ -283,8 +283,25 @@ def run_all(
     netlist: Netlist, facts: list[PinFact], profile: McuProfile, module: str
 ) -> list[Diagnostic]:
     diags: list[Diagnostic] = []
-    diags += check_consistency(netlist, facts)
-    diags += check_chip(netlist, profile, module, facts)
+    try:
+        netlist.find_mcu()
+        has_mcu = True
+    except ValueError:
+        has_mcu = False
+
+    if has_mcu:
+        diags += check_consistency(netlist, facts)
+        diags += check_chip(netlist, profile, module, facts)
+    else:
+        diags.append(
+            Diagnostic(
+                id="NO_MCU",
+                severity="info",
+                title="工程里没有 MCU",
+                message="找不到 value 含 ESP32 的器件，跳过引脚契约与芯片约束检查，只做网表连通性检查。",
+                hint="若这块板确实不含 MCU（如电源模块），可忽略；否则检查器件的型号字段是否为空。",
+            )
+        )
     diags += check_power(netlist)
     diags.sort(key=lambda d: d.sort_key())
     return diags

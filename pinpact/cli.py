@@ -24,18 +24,18 @@ def _summ(diags) -> dict[str, int]:
 
 def cmd_check(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
-    firmware = Path(args.firmware).resolve()
+    firmware = Path(args.firmware).resolve() if args.firmware else None
     rules_dir = Path(args.rules).resolve() if args.rules else DEFAULT_RULES
 
     if not project.exists():
         print(f"找不到工程：{project}", file=sys.stderr)
         return 2
-    if not firmware.is_dir():
+    if firmware is not None and not firmware.is_dir():
         print(f"找不到固件目录：{firmware}", file=sys.stderr)
         return 2
 
     netlist = load_netlist(project)
-    facts = scan_dir(firmware)
+    facts = scan_dir(firmware) if firmware is not None else []
     profile = load_profile(rules_dir, args.mcu)
     module = args.module or ""
 
@@ -52,7 +52,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                 mark = "OK" if p.ok else "!!"
                 extra = f"  [{p.note}]" if not p.ok else ""
                 print(f"  {mark} {p.file}:{p.line}  {p.old} -> {p.new}{extra}")
-            diags = run_all(netlist, scan_dir(firmware), profile, module)
+            diags = run_all(netlist, scan_dir(firmware) if firmware else [], profile, module)
             after_fatal = {d.id for d in diags if d.severity == "fatal"}
             left = _summ(diags).get("fatal", 0)
             if "PIN_MISMATCH" not in after_fatal and "PIN_MISMATCH" in before_fatal:
@@ -67,7 +67,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     print()
     print(f"PinPact {__version__} · {args.mcu.upper()}" + (f" / {module}" if module else "") + f" · {tier}")
     print(f"工程 {netlist.name} " + "." * 6 + f" {len(netlist.nets())} 网络 / {len(netlist.components)} 元件")
-    print(f"固件 {firmware.name} " + "." * 8 + f" {len({f.file for f in facts})} 文件 / {len(facts)} 处引脚定义")
+    fw_label = f"固件 {firmware.name}" if firmware else "固件 （未提供，跳过代码侧）"
+    print(fw_label + "." * 8 + f" {len({f.file for f in facts})} 文件 / {len(facts)} 处引脚定义")
     print("-" * 52)
     print(f"致命 {c['fatal']} · 警告 {c['warn']} · 建议 {c['info']}          {len(diags)} 条")
     print()
@@ -142,7 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("check", help="检查工程与固件的一致性")
     c.add_argument("--project", required=True, help=".eprj3 工程目录，或含 netlist.json 的案例目录")
-    c.add_argument("--firmware", required=True, help="固件源码目录")
+    c.add_argument("--firmware", default=None, help="固件源码目录（可省略：只查网表）")
     c.add_argument("--mcu", default="esp32s3", help="esp32 / esp32s3 / esp32c3")
     c.add_argument("--module", default="", help="模组型号，如 wroom-1-n8r8")
     c.add_argument("--rules", default=None, help="规则目录，默认用仓库自带 rules/")

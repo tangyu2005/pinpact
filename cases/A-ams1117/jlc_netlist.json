@@ -1,0 +1,563 @@
+{
+    "version": "2.0.0",
+    "projectId": "688e6fdf254c455db26bb316ff956e77",
+    "components": {
+        "gge1": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "65ad8f48eba64255ac6c65d70cc11a08",
+                "Footprint": "69ed8a10edd94b07917074dc6a3410fb",
+                "PCB Layer": "Default",
+                "Name": "AMS1117-3.3",
+                "Designator": "U1",
+                "Symbol": "278f9c5bc141404a97371e51c334c5de",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e67",
+                "Unique ID": "gge1",
+                "LCSC Part Name": "3.3V 1A 15V",
+                "Supplier Part": "C6186",
+                "Manufacturer": "Advanced Monolithic Systems",
+                "Manufacturer Part": "AMS1117-3.3",
+                "Supplier Footprint": "SOT-223",
+                "JLCPCB Part Class": "基础库",
+                "Datasheet": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+                "Supplier": "LCSC",
+                "3D Model": "925194bf9823436183a3e0b978a8d076",
+                "3D Model Title": "SOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30",
+                "3D Model Transform": "279.89794,255.905,0,180,0,0,-3.9385,-0.0005,0",
+                "Output Configuration": "正极",
+                "Voltage - Supply": "15V",
+                "Output Voltage": "3.3V",
+                "Output Current": "1A",
+                "Power Supply Rejection Ratio (PSRR)": "72dB@(120Hz)",
+                "Voltage Dropout": "1.1V@(800mA)",
+                "standby current": "5mA",
+                "Noise": "0.003%Vout",
+                "Features": "短路保护；热关断；过流保护",
+                "Operating Temperature": "-40℃~+125℃",
+                "Output Type": "固定",
+                "Number of Outputs": "1",
+                "Description": "输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;",
+                "DeviceName": "AMS1117-3.3_C6186",
+                "FootprintName": "SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "GND",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "VOUT",
+                    "number": "2",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "VIN",
+                    "number": "3",
+                    "net": "VIN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "VOUT",
+                    "number": "4",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                }
+            }
+        },
+        "gge2": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "85f38bb162be4769b312929e59fb5912",
+                "Footprint": "baf0fd36f63b41f3a9692cbbfc25c390",
+                "PCB Layer": "Default",
+                "Symbol": "7208defda7ab491c9e881819a78d5443",
+                "Designator": "C1",
+                "Supplier Part": "",
+                "Value": "100nF",
+                "Name": "100nF",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e383",
+                "Unique ID": "gge2",
+                "LCSC Part Name": "10uF ±20% 16V",
+                "Manufacturer": "Chinocera(华瓷)",
+                "Manufacturer Part": "HGC0603R5106M160NTHJ",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "扩展库",
+                "Datasheet": "https://item.szlcsc.com/datasheet/HGC0603R5106M160NTHJ/8532806.html",
+                "Supplier": "LCSC",
+                "3D Model": "ac125912035d415993ca9572d50418b1",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Tolerance": "±20%",
+                "Voltage Rating": "16V",
+                "Temperature Coefficient": "X5R",
+                "Description": "容值:10uF;精度:±20%;额定电压:16V;温度系数:X5R;",
+                "DeviceName": "HGC0603R5106M160NTHJ",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "VIN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge3": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "85f38bb162be4769b312929e59fb5912",
+                "Footprint": "baf0fd36f63b41f3a9692cbbfc25c390",
+                "PCB Layer": "Default",
+                "Symbol": "7208defda7ab491c9e881819a78d5443",
+                "Designator": "C2",
+                "Supplier Part": "",
+                "Value": "100nF",
+                "Name": "100nF",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e418",
+                "Unique ID": "gge3",
+                "LCSC Part Name": "10uF ±20% 16V",
+                "Manufacturer": "Chinocera(华瓷)",
+                "Manufacturer Part": "HGC0603R5106M160NTHJ",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "扩展库",
+                "Datasheet": "https://item.szlcsc.com/datasheet/HGC0603R5106M160NTHJ/8532806.html",
+                "Supplier": "LCSC",
+                "3D Model": "ac125912035d415993ca9572d50418b1",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Tolerance": "±20%",
+                "Voltage Rating": "16V",
+                "Temperature Coefficient": "X5R",
+                "Description": "容值:10uF;精度:±20%;额定电压:16V;温度系数:X5R;",
+                "DeviceName": "HGC0603R5106M160NTHJ",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "VIN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge4": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "85f38bb162be4769b312929e59fb5912",
+                "Footprint": "baf0fd36f63b41f3a9692cbbfc25c390",
+                "PCB Layer": "Default",
+                "Symbol": "7208defda7ab491c9e881819a78d5443",
+                "Designator": "C4",
+                "Supplier Part": "",
+                "Value": "100nF",
+                "Name": "100nF",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e515",
+                "Unique ID": "gge4",
+                "LCSC Part Name": "10uF ±20% 16V",
+                "Manufacturer": "Chinocera(华瓷)",
+                "Manufacturer Part": "HGC0603R5106M160NTHJ",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "扩展库",
+                "Datasheet": "https://item.szlcsc.com/datasheet/HGC0603R5106M160NTHJ/8532806.html",
+                "Supplier": "LCSC",
+                "3D Model": "ac125912035d415993ca9572d50418b1",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Tolerance": "±20%",
+                "Voltage Rating": "16V",
+                "Temperature Coefficient": "X5R",
+                "Description": "容值:10uF;精度:±20%;额定电压:16V;温度系数:X5R;",
+                "DeviceName": "HGC0603R5106M160NTHJ",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge5": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "85f38bb162be4769b312929e59fb5912",
+                "Footprint": "baf0fd36f63b41f3a9692cbbfc25c390",
+                "PCB Layer": "Default",
+                "Symbol": "7208defda7ab491c9e881819a78d5443",
+                "Designator": "C3",
+                "Supplier Part": "",
+                "Value": "100nF",
+                "Name": "100nF",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e563",
+                "Unique ID": "gge5",
+                "LCSC Part Name": "10uF ±20% 16V",
+                "Manufacturer": "Chinocera(华瓷)",
+                "Manufacturer Part": "HGC0603R5106M160NTHJ",
+                "Supplier Footprint": "0603",
+                "JLCPCB Part Class": "扩展库",
+                "Datasheet": "https://item.szlcsc.com/datasheet/HGC0603R5106M160NTHJ/8532806.html",
+                "Supplier": "LCSC",
+                "3D Model": "ac125912035d415993ca9572d50418b1",
+                "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+                "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+                "Tolerance": "±20%",
+                "Voltage Rating": "16V",
+                "Temperature Coefficient": "X5R",
+                "Description": "容值:10uF;精度:±20%;额定电压:16V;温度系数:X5R;",
+                "DeviceName": "HGC0603R5106M160NTHJ",
+                "FootprintName": "C0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge6": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Designator": "R1",
+                "Device": "0b9a89564f674bf198e6890185915ce5",
+                "Footprint": "a737dd71b85341788cbe96f071cca229",
+                "PCB Layer": "Default",
+                "Symbol": "e137f4d2ca16424d840358453ab8f038",
+                "Value": "270Ω",
+                "Name": "270Ω",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e629",
+                "Unique ID": "gge6",
+                "Supplier Footprint": "0603",
+                "3D Model": "fc143cca1e79419f9cd78b61e9279f08",
+                "3D Model Title": "R0603",
+                "3D Model Transform": "31.8897,63.7794,0,90,0,0,0,0,0",
+                "Description": "",
+                "DeviceName": "Res_0603",
+                "FootprintName": "R0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "$1N779",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge7": {
+            "props": {
+                "PCB Layer": "Default",
+                "Designator": "LED1",
+                "Symbol": "90b924fb90934eaaa3e4cc4457f01b3f",
+                "Device": "df93bc70e1ff466a9a1c8ed167f72eea",
+                "Convert to PCB": "yes",
+                "Add into BOM": "yes",
+                "Supplier Footprint": "0603",
+                "Footprint": "46c8d5510e2e46088f817cb7a71eef58",
+                "3D Model": "dd8257b0d61a4cd7b68939a056e08095",
+                "3D Model Title": "LED-0603_R",
+                "3D Model Transform": "58.72,29.4,22.03,0,0,0,0,0,0",
+                "Supplier Part": "",
+                "JLCPCB Part Class": "",
+                "Description": "",
+                "Name": "",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e727",
+                "Unique ID": "gge7",
+                "DeviceName": "LED_0603-R",
+                "FootprintName": "LED_0603"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "C",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "A",
+                    "number": "2",
+                    "net": "$1N779",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                }
+            }
+        },
+        "gge8": {
+            "props": {
+                "Add into BOM": "yes",
+                "Convert to PCB": "yes",
+                "Device": "21e432518ee14bd5812748b4b0d0ee10",
+                "Footprint": "b0c81a2432354be68d9cf07c05f761db",
+                "PCB Layer": "Default",
+                "Symbol": "b651f74bfe1540afb946e00c3ff70128",
+                "Designator": "H2",
+                "Reuse Block": "",
+                "Group ID": "",
+                "Channel ID": "$1e1352",
+                "Name": "",
+                "Unique ID": "gge8",
+                "Supplier Part": "C492403",
+                "Supplier Footprint": "插件",
+                "3D Model": "112f4d05e8d64e99ab9a333894bea4f9",
+                "3D Model Title": "HDR-TH_4P-P2.54-M-LI-1X4P",
+                "3D Model Transform": "399.999,104.7242,0,0,0,0,0,0,-118.11",
+                "Description": "",
+                "DeviceName": "HDR-M_2.54_1x4P",
+                "FootprintName": "HDR-TH_4P-P2.54-V-M"
+            },
+            "altLibs": {
+                "devices": [],
+                "footprints": []
+            },
+            "pinInfoMap": {
+                "1": {
+                    "name": "1",
+                    "number": "1",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "1"
+                    }
+                },
+                "2": {
+                    "name": "2",
+                    "number": "2",
+                    "net": "VIN",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "2"
+                    }
+                },
+                "3": {
+                    "name": "3",
+                    "number": "3",
+                    "net": "VOUT_3V3",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "3"
+                    }
+                },
+                "4": {
+                    "name": "4",
+                    "number": "4",
+                    "net": "GND",
+                    "pinClass": "",
+                    "pinDifferentialPairClass": "",
+                    "props": {
+                        "Pin Number": "4"
+                    }
+                }
+            }
+        }
+    },
+    "designRule": {
+        "trackPhysics": {
+            "copperThickness1oz": {
+                "name": "copperThickness1oz",
+                "isDefault": true,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.127,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            },
+            "copperThickness2oz": {
+                "name": "copperThickness2oz",
+                "isDefault": false,
+                "unit": "mm",
+                "strokeValue": {
+                    "common": {
+                        "min": 0.203,
+                        "max": 2.54,
+                        "default": 0.254
+                    }
+                }
+            }
+        },
+        "netRule": {
+            "VIN": {
+                "net": "VIN",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "VOUT_3V3": {
+                "net": "VOUT_3V3",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "GND": {
+                "net": "GND",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            },
+            "$1N779": {
+                "net": "$1N779",
+                "ruleMap": {
+                    "TrackPhysics": ""
+                }
+            }
+        }
+    },
+    "differentialPair": {},
+    "netClass": {},
+    "equalLengthNetGroup": {},
+    "differentialPairGroups": {}
+}

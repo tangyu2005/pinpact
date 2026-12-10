@@ -21,6 +21,14 @@ jobs:
       - name: 冒烟测试（三条断言）
         run: python tests/run_smoke.py
 
+      # 案例 A：真实工程网表（AMS1117 降压模块），零误报基准，不需要客户端
+      - name: 案例 A 回归
+        run: |
+          python -m pinpact check \
+            --project cases/A-ams1117 \
+            --mcu esp32s3 \
+            --expect cases/A-ams1117/expected.json
+
       # 案例 D 本身就是「有致命项」的工程，所以用 --no-fail 只验证流程可跑通
       - name: 案例 D 流程校验
         run: |
