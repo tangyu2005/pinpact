@@ -136,6 +136,41 @@ def _check_expect(path: Path, diags) -> bool:
     return ok
 
 
+def cmd_agent(args: argparse.Namespace) -> int:
+    """Agent 模式：由模型决定下一步；无密钥或 --no-ai 时退化为确定性流程。"""
+    from .agent import AgentState, run as run_agent
+
+    project = Path(args.project).resolve()
+    firmware = Path(args.firmware).resolve() if args.firmware else None
+    if not project.exists():
+        print(f"找不到工程：{project}", file=sys.stderr)
+        return 2
+    if firmware is not None and not firmware.is_dir():
+        print(f"找不到固件目录：{firmware}", file=sys.stderr)
+        return 2
+
+    state = AgentState(
+        project=project,
+        firmware=firmware,
+        mcu=args.mcu,
+        module=args.module or "",
+        rules_dir=Path(args.rules).resolve() if args.rules else DEFAULT_RULES,
+        allow_write=args.apply,
+    )
+    result = run_agent(state, args.goal, use_ai=not args.no_ai)
+
+    label = {"llm": "模型决策", "deterministic": "确定性流程（无密钥或 --no-ai）"}
+    print(f"\nPinPact Agent · {label.get(result.mode, result.mode)} · 目标：{args.goal}")
+    print("-" * 60)
+    for i, s in enumerate(result.steps, 1):
+        ok = "ERR" if "error" in s.result else "ok "
+        brief = ", ".join(f"{k}={v}" for k, v in list(s.result.items())[:3] if not isinstance(v, (list, dict)))
+        print(f"{i:>2}. [{ok}] {s.tool:<16} {s.ms:>5}ms  {brief}")
+    print("-" * 60)
+    print(result.final)
+    return 0 if not any(d.severity == "fatal" for d in state.diags) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="pinpact", description="图纸与固件的引脚契约检查器")
     p.add_argument("--version", action="version", version=f"pinpact {__version__}")
@@ -155,6 +190,17 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--verbose", action="store_true", help="打印完整报告")
     c.add_argument("--no-fail", action="store_true", help="有致命项也返回 0（用于观察）")
     c.set_defaults(func=cmd_check)
+
+    a = sub.add_parser("agent", help="Agent 模式：模型自己决定查什么、改不改、何时停")
+    a.add_argument("--project", required=True)
+    a.add_argument("--firmware", default=None)
+    a.add_argument("--mcu", default="esp32s3")
+    a.add_argument("--module", default="")
+    a.add_argument("--goal", default="检查这块板能不能打样")
+    a.add_argument("--rules", default=None)
+    a.add_argument("--no-ai", action="store_true", help="强制确定性流程（不使用模型）")
+    a.add_argument("--apply", action="store_true", help="允许真的改文件（默认只读，只出计划）")
+    a.set_defaults(func=cmd_agent)
     return p
 
 

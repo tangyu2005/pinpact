@@ -73,6 +73,31 @@ python -m pinpact check ... --pins-h out/pins.h
 | [案例 D 构造说明](cases/D-weather-station/构造说明.md) | 四个坑怎么造、怎么用杜邦线复现 |
 | [样例报告](docs/samples/report-D.md) | 一份真实输出，六条诊断长什么样 |
 
+## 双形态：Agent 与纯规则
+
+同一套工具层，两个决策者——**差别只在"谁决定下一步"**。
+
+```bash
+# Agent 模式：模型自己决定查什么、改不改、何时停
+python -m pinpact agent --project cases/D-weather-station \
+  --firmware cases/D-weather-station/firmware --mcu esp32s3 \
+  --goal "这块板能不能打样"
+
+# 确定性模式：固定流程，不需要任何密钥（CI 走这条）
+python -m pinpact agent --project cases/D-weather-station \
+  --firmware cases/D-weather-station/firmware --mcu esp32s3 --no-ai
+```
+
+| 模式 | 触发条件 | 决策者 |
+|---|---|---|
+| Agent | 设了 `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` / `PINPACT_LLM_KEY` | 模型（读工具返回，自己规划） |
+| 确定性 | 无密钥，或加 `--no-ai` | 固定顺序写死 |
+
+**默认只读**：只输出修复计划，不改文件。要真改加 `--apply`。
+
+Agent 可调用的工具（`pinpact/agent/tools.py`）：`read_netlist` / `scan_firmware` / `check_rules` / `apply_fix` / `verify` / `write_report`。
+可挂载形态见 [SKILL.md](SKILL.md)。
+
 ## 当前支持
 
 | 项 | 状态 |

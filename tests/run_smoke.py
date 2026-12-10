@@ -77,7 +77,17 @@ def main() -> int:
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)
 
-    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失")
+    # Agent 只读模式不得改动仓库里的任何文件
+    before = {p: p.stat().st_mtime for p in FW.rglob("*") if p.is_file()}
+    rc_agent = cli.main([
+        "agent", "--project", str(CASE), "--firmware", str(FW),
+        "--mcu", MCU, "--module", MODULE, "--no-ai",
+    ])
+    after = {p: p.stat().st_mtime for p in FW.rglob("*") if p.is_file()}
+    assert before == after, "Agent 只读模式改动了固件文件！"
+    assert rc_agent == 1, f"案例 D 有致命项，agent 应返回 1，实际 {rc_agent}"
+
+    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失 / Agent 只读不改文件")
     return 0
 
 
