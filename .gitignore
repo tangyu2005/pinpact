@@ -18,5 +18,6 @@ dist/
 # 密钥（公开仓库，绝不提交）
 .env
 .env.*
+!.env.example
 *.key
 secrets/
