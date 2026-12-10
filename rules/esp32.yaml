@@ -32,3 +32,12 @@ groups:
 
 input_only: [34, 35, 36, 37, 38, 39]
 uart0: [1, 3]
+
+# 模组引脚名 → GPIO 编号（WROOM 系列不直接写 IO1/IO3/IO36/IO39）
+pin_aliases:
+  TXD0: 1
+  RXD0: 3
+  SENSOR_VP: 36
+  SENSOR_VN: 39
+  SENSOR_CAPP: 37
+  SENSOR_CAPN: 38

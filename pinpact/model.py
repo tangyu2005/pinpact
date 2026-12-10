@@ -55,6 +55,7 @@ class Component:
     value: str
     footprint: str = ""
     pins: list[PinRef] = field(default_factory=list)
+    props: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -74,17 +75,34 @@ class Netlist:
         return out
 
     def find_mcu(self) -> Component:
+        """找主控：先看型号/厂商/属性里有没有 ESP32，再退回「引脚名像 GPIO」的判据。
+
+        实测坑：ESP32-WROOM-32E 的 Name 字段可能被供应商写成 "2.4GHz"，
+        真正型号在 Manufacturer Part 里，所以必须扫全部属性。
+        """
+
+        def haystack(c: Component) -> str:
+            return " ".join([c.value, c.footprint, *c.props.values()]).upper()
+
         for c in self.components:
-            if "ESP32" in c.value.upper():
+            if "ESP32" in haystack(c):
+                return c
+        for c in self.components:
+            gpio_like = sum(
+                1 for p in c.pins if re.fullmatch(r"(?:IO|GPIO)\d{1,2}", p.name.strip().upper())
+            )
+            if gpio_like >= 8:
                 return c
         raise ValueError("工程里找不到 ESP32 器件，请确认 U1 的 value 字段")
 
-    def gpio_map(self) -> dict[int, str]:
-        """MCU 的 GPIO 编号 -> 网络名。"""
+    def gpio_map(self, aliases: dict[str, int] | None = None) -> dict[int, str]:
+        """MCU 的 GPIO 编号 -> 网络名。aliases 用于 TXD0→1、SENSOR_VP→36 这类别名。"""
         mcu = self.find_mcu()
         out: dict[int, str] = {}
         for p in mcu.pins:
             g = p.gpio
+            if g is None and aliases:
+                g = aliases.get(p.name.strip().upper())
             if g is not None and p.net:
                 out[g] = p.net
         return out
@@ -162,3 +180,4 @@ class McuProfile:
     groups: list[RuleGroup] = field(default_factory=list)
     input_only: list[int] = field(default_factory=list)
     uart0: list[int] = field(default_factory=list)
+    pin_aliases: dict[str, int] = field(default_factory=dict)

@@ -46,7 +46,15 @@ def from_jlc_netlist(data: dict, source: str = "") -> Netlist:
                     net=p.get("net") or "",
                 )
             )
-        comps.append(Component(ref=ref, value=value, footprint=footprint, pins=pins))
+        comps.append(
+            Component(
+                ref=ref,
+                value=value,
+                footprint=footprint,
+                pins=pins,
+                props={k: str(v) for k, v in props.items() if isinstance(v, (str, int, float))},
+            )
+        )
     name = data.get("projectName") or data.get("projectId") or "jlc-netlist"
     return Netlist(name=str(name), components=comps, source=source)
 

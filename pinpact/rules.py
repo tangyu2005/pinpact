@@ -73,6 +73,10 @@ def load_profile(rules_dir: Path, mcu: str) -> McuProfile:
         groups=groups,
         input_only=[int(x) for x in data.get("input_only", [])],
         uart0=[int(x) for x in data.get("uart0", [])],
+        pin_aliases={
+            str(k).strip().upper(): int(v)
+            for k, v in (data.get("pin_aliases") or {}).items()
+        },
     )
 
 
@@ -80,10 +84,16 @@ def load_profile(rules_dir: Path, mcu: str) -> McuProfile:
 
 
 def check_consistency(
-    netlist: Netlist, facts: list[PinFact], threshold: float = 0.30
+    netlist: Netlist,
+    facts: list[PinFact],
+    threshold: float = 0.30,
+    aliases: dict[str, int] | None = None,
 ) -> list[Diagnostic]:
     out: list[Diagnostic] = []
-    gpio_map = netlist.gpio_map()
+    if not facts:
+        # 无固件模式：没有代码侧可比，逐条报"未定义"只会淹没真正的芯片约束问题
+        return out
+    gpio_map = netlist.gpio_map(aliases)
     mcu = netlist.find_mcu()
     nets = netlist.nets()
 
@@ -169,7 +179,7 @@ def check_chip(
     netlist: Netlist, profile: McuProfile, module: str, facts: list[PinFact]
 ) -> list[Diagnostic]:
     out: list[Diagnostic] = []
-    gpio_map = netlist.gpio_map()
+    gpio_map = netlist.gpio_map(profile.pin_aliases)
     mcu = netlist.find_mcu()
 
     for g in profile.groups:
@@ -290,7 +300,18 @@ def run_all(
         has_mcu = False
 
     if has_mcu:
-        diags += check_consistency(netlist, facts)
+        if facts:
+            diags += check_consistency(netlist, facts, aliases=profile.pin_aliases)
+        else:
+            diags.append(
+                Diagnostic(
+                    id="NO_FIRMWARE",
+                    severity="info",
+                    title="未提供固件",
+                    message="跳过引脚契约对比，本次只做芯片/模组约束与电源连通性检查（无固件模式）。",
+                    hint="补上 --firmware 目录即可启用「图纸 ↔ 代码」对比。",
+                )
+            )
         diags += check_chip(netlist, profile, module, facts)
     else:
         diags.append(
