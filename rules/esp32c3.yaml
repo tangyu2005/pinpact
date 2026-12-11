@@ -11,17 +11,9 @@ groups:
     hint: "确认上电电平，或换到普通 IO。"
     source: "ESP32-C3 datasheet · Strapping Pins"
 
-  # ⚠ 下面这条是"已知但未复核"：C3 的内部 Flash 引脚不是 12–17 的简单映射，
-  # 必须对着 datasheet 逐个确认后才允许启用，先留位不生效。
-  - id: C3_FLASH
-    severity: fatal
-    pins: [12, 13, 14, 15, 16, 17]
-    applies_to: "wroom-02*"
-    enabled: false
-    title: "SPI Flash 引脚被外接器件占用"
-    message: "该模组内部 Flash 固定占用相关引脚。"
-    hint: "改到其它 IO。"
-    source: "待复核（W1）"
+  # C3 不设「Flash 引脚被占」规则：实测该芯片为 Embedded Flash（片内 4MB，XMC），
+  # Flash 不占用用户 GPIO，不存在外部抢占的可能。原先猜测的 GPIO12–17 一行不成立，已移除。
+  # 同时 C3 也没有 VDD_SPI/SDIO 电压 eFuse（读 COM40 实测），故 eFuse 抑制对本芯片不适用。
 
   - id: C3_UART0
     severity: info

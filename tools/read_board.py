@@ -31,7 +31,11 @@ def main() -> int:
 
     facts = read_from_port(args.port, args.chip)
     if not facts.known:
-        print("⚠️ 没解析到 Flash 电压：这块板可能没有 VDD_SPI/SDIO 相关 eFuse，或需要人工确认", file=sys.stderr)
+        print(
+            "ℹ️ 这块芯片没有 VDD_SPI/SDIO 电压 eFuse（例如 C3 的 Flash 在片内），"
+            "所以「eFuse 是否固定」对它是 N/A，不是「未固定」。",
+            file=sys.stderr,
+        )
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -39,11 +43,14 @@ def main() -> int:
     js.write_text(facts.to_json(), encoding="utf-8", newline="")
     print(f"已存 {js}")
     print()
+    na = not facts.known
     print("表行（粘进 docs/板卡清单.md）：")
     print(
-        f"| {args.row or args.chip} | {facts.chip} | {facts.flash_size} | "
-        f"{1 if facts.forced else 0} | {'已固定' if facts.forced else '未固定'} | "
-        f"{facts.flash_voltage or '未知'} | 正常（{args.port}） | MAC {facts.mac} |"
+        f"| {args.row or args.chip} | {facts.chip or args.chip} | {facts.flash_size} | "
+        f"{'N/A' if na else (1 if facts.forced else 0)} | "
+        f"{'N/A' if na else ('已固定' if facts.forced else '未固定')} | "
+        f"{'不适用' if na else (facts.flash_voltage or '未知')} | "
+        f"正常（{args.port}） | MAC {facts.mac} |"
     )
     return 0
 
