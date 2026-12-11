@@ -1,0 +1,9 @@
+{
+  "case": "B-lora",
+  "mcu": "esp32",
+  "module": "wroom-32e",
+  "counts": {"fatal": 0, "warn": 2, "info": 2},
+  "ids": ["ESP32_STRAPPING", "LEVEL_5V_INPUT", "ESP32_UART0", "NO_FIRMWARE"],
+  "forbid_ids": ["PIN_MISMATCH", "PWR_ORPHAN", "PWR_NAME_SPLIT", "NET_NO_FACT"],
+  "note": "真实 Lora 板，无固件模式；5 个 strapping 全占 + WS2812 被 3.3V 直驱 + UART0 被 CH340 占"
+}

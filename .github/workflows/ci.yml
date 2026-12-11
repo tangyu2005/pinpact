@@ -29,6 +29,14 @@ jobs:
             --mcu esp32s3 \
             --expect cases/A-ams1117/expected.json
 
+      # 案例 B：真实 Lora 板，无固件模式（strapping + 5V 电平）
+      - name: 案例 B 回归
+        run: |
+          python -m pinpact check \
+            --project cases/B-lora \
+            --mcu esp32 --module wroom-32e \
+            --expect cases/B-lora/expected.json
+
       # 案例 D 本身就是「有致命项」的工程，所以用 --no-fail 只验证流程可跑通
       - name: 案例 D 流程校验
         run: |

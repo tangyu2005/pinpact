@@ -286,6 +286,56 @@ def check_power(netlist: Netlist, min_connections: int = 2) -> list[Diagnostic]:
     return out
 
 
+# ---------- 检查四：5V 器件被 3.3V IO 直驱 ----------
+
+_FIVE_V = re.compile(r"(?:^|[^A-Z0-9])(?:\+?5V|VBUS)(?:[^A-Z0-9]|$)", re.I)
+
+
+def check_level_mismatch(netlist: Netlist, profile: McuProfile) -> list[Diagnostic]:
+    """5V 供电的有源器件，信号脚直接接 3.3V MCU → 高电平可能够不到 VIH。
+
+    只对引脚数 ≥3 的器件判定（LED/电阻/电容这类两端器件排除），
+    避免把「MCU 灌电流点灯」这种正常设计误报成电平问题。
+    """
+    out: list[Diagnostic] = []
+    try:
+        mcu = netlist.find_mcu()
+    except ValueError:
+        return out
+    gpio_map = netlist.gpio_map(profile.pin_aliases)
+    mcu_nets = {net: gpio for gpio, net in gpio_map.items()}
+
+    for c in netlist.components:
+        if c.ref == mcu.ref or len(c.pins) < 3:
+            continue
+        nets = {p.net for p in c.pins if p.net}
+        if not any(_FIVE_V.search(n) for n in nets):
+            continue
+        hits = [p for p in c.pins if p.net in mcu_nets]
+        if not hits:
+            continue
+        detail = "，".join(
+            f"{p.name or p.pin}(GPIO{mcu_nets[p.net]})" for p in hits
+        )
+        out.append(
+            Diagnostic(
+                id="LEVEL_5V_INPUT",
+                severity="warn",
+                title="5V 器件由 3.3V IO 直驱",
+                message=(
+                    f"{c.ref}（{c.value}）由 5V 供电，但 {detail} 直接接 MCU；"
+                    f"3.3V 高电平可能低于它的 VIH（典型 0.7×VDD≈3.5V）。"
+                ),
+                ref=c.ref,
+                pin=", ".join(f"GPIO{mcu_nets[p.net]}" for p in hits),
+                hint="信号线串 330Ω 并确认门限；要求稳就加 3.3V→5V 电平转换（如 74HCT245）。",
+                precondition="部分 5V 器件输入兼容 3.3V（施密特/低 VIH），需查该器件 datasheet 的 VIH",
+                rule_source="通用电平匹配常识",
+            )
+        )
+    return out
+
+
 # ---------- 汇总 ----------
 
 
@@ -313,6 +363,7 @@ def run_all(
                 )
             )
         diags += check_chip(netlist, profile, module, facts)
+        diags += check_level_mismatch(netlist, profile)
     else:
         diags.append(
             Diagnostic(
