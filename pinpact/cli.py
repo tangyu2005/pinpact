@@ -22,6 +22,14 @@ def _summ(diags) -> dict[str, int]:
     return report.counts(diags)
 
 
+def _resolve_efuse(value: str | None):
+    if not value:
+        return None
+    from . import efuse as efuse_mod
+
+    return efuse_mod.resolve(value)
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
     firmware = Path(args.firmware).resolve() if args.firmware else None
@@ -36,10 +44,26 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     netlist = load_netlist(project)
     facts = scan_dir(firmware) if firmware is not None else []
+
+    efuse = None
+    if args.efuse:
+        from . import efuse as efuse_mod
+
+        try:
+            efuse = efuse_mod.resolve(args.efuse)
+        except Exception as e:  # noqa: BLE001
+            print(f"[eFuse 读取失败] {e}", file=sys.stderr)
+            return 2
+        if efuse:
+            print(
+                f"eFuse：{efuse.chip or '?'} · Flash {efuse.flash_size or '?'} · "
+                f"VDD_SPI={efuse.flash_voltage or '未知'}"
+                + ("（已固定）" if efuse.forced else "")
+            )
     profile = load_profile(rules_dir, args.mcu)
     module = args.module or ""
 
-    diags = run_all(netlist, facts, profile, module)
+    diags = run_all(netlist, facts, profile, module, efuse)
     tier = "L1 实物验证" if profile.status == "verified" else "规则表 draft（引脚未复核）"
 
     if args.fix:
@@ -52,7 +76,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                 mark = "OK" if p.ok else "!!"
                 extra = f"  [{p.note}]" if not p.ok else ""
                 print(f"  {mark} {p.file}:{p.line}  {p.old} -> {p.new}{extra}")
-            diags = run_all(netlist, scan_dir(firmware) if firmware else [], profile, module)
+            diags = run_all(netlist, scan_dir(firmware) if firmware else [], profile, module, efuse)
             after_fatal = {d.id for d in diags if d.severity == "fatal"}
             left = _summ(diags).get("fatal", 0)
             if "PIN_MISMATCH" not in after_fatal and "PIN_MISMATCH" in before_fatal:
@@ -158,6 +182,7 @@ def cmd_agent(args: argparse.Namespace) -> int:
         module=args.module or "",
         rules_dir=Path(args.rules).resolve() if args.rules else DEFAULT_RULES,
         allow_write=args.apply,
+        efuse=_resolve_efuse(args.efuse),
     )
     from .agent import llm as _llm
 
@@ -204,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--firmware", default=None, help="固件源码目录（可省略：只查网表）")
     c.add_argument("--mcu", default="esp32s3", help="esp32 / esp32s3 / esp32c3")
     c.add_argument("--module", default="", help="模组型号，如 wroom-1-n8r8")
+    c.add_argument("--efuse", default=None, help="eFuse 来源：COM 口（现场读）或 json 文件；用于抑制前提不成立的告警")
     c.add_argument("--rules", default=None, help="规则目录，默认用仓库自带 rules/")
     c.add_argument("--out", default=None, help="把 Markdown 报告写到该路径")
     c.add_argument("--pins-h", default=None, help="生成 pins.h 到该路径")
@@ -221,6 +247,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--module", default="")
     a.add_argument("--goal", default="检查这块板能不能打样")
     a.add_argument("--rules", default=None)
+    a.add_argument("--efuse", default=None, help="eFuse 来源：COM 口或 json 文件")
     a.add_argument("--no-ai", action="store_true", help="强制确定性流程（不使用模型）")
     a.add_argument("--apply", action="store_true", help="允许真的改文件（默认只读，只出计划）")
     a.set_defaults(func=cmd_agent)

@@ -111,7 +111,24 @@ def main() -> int:
     finally:
         os.environ.pop("PINPACT_LLM_MOCK", None)
 
-    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失 / Agent 只读不改文件 / mock LLM 循环通过")
+    # eFuse 前提抑制：VDD_SPI 已固定 3.3V 时，S3 的 GPIO45 不该再报
+    from pinpact import efuse as efuse_mod
+
+    netlist = load_netlist(CASE)
+    profile = load_profile(RULES, MCU)
+    facts_list = scan_dir(FW)
+    no_e = {d.id for d in run_all(netlist, facts_list, profile, MODULE)}
+    with_e = {
+        d.id
+        for d in run_all(
+            netlist, facts_list, profile, MODULE,
+            efuse_mod.EfuseFacts(flash_voltage="3.3V", forced=True),
+        )
+    }
+    assert "S3_STRAPPING" in no_e, "没有 eFuse 时应该报 GPIO45"
+    assert "S3_STRAPPING" not in with_e, "eFuse 固定 3.3V 后不该再报 GPIO45"
+
+    print("SMOKE OK · 6 条诊断 / 退出码 1 / 修复后脱钩消失 / Agent 只读不改文件 / mock LLM 循环通过 / eFuse 抑制生效")
     return 0
 
 

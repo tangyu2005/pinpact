@@ -115,7 +115,8 @@ B 与 B2 用同一份网表，差别只在"有没有固件"——这组对照直
 |---|---|
 | 芯片 | ESP32（经典）、ESP32-S3、ESP32-C3 —— 规则表均为 `draft` |
 | 输入 | 规范化 `netlist.json`；**嘉立创 CLI 导出的原始网表 JSON（`components[].pinInfoMap`）**；`.eprj3` 直接解析**待实现**（W2 探针周） |
-| 检查 | 引脚脱钩、芯片/模组约束（strapping / Flash / PSRAM / UART0 / USB）、只输入脚当输出、电源网络孤立与命名分裂 |
+| 检查 | 引脚脱钩、芯片/模组约束（strapping / Flash / PSRAM / UART0 / USB）、5V 电平直驱、只输入脚当输出、电源网络孤立与命名分裂 |
+| **eFuse 感知** | `--efuse COM30`（现场读）或 `--efuse x.json`（缓存）：VDD_SPI 已固定 3.3V 时，自动抑制 GPIO45 的假警报 |
 | 输出 | `report.md`、`pins.h`、`--json`、退出码（可做 CI 门禁） |
 | 修复 | 仅引脚脱钩，只改三类位置，改前 `.bak`，改后 L1 复检 |
 | 未做 | LLM 语义层（补漏与解释）、L2 编译复检、`.eprj3` 解析 |

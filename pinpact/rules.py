@@ -176,21 +176,34 @@ def check_consistency(
 
 
 def check_chip(
-    netlist: Netlist, profile: McuProfile, module: str, facts: list[PinFact]
+    netlist: Netlist,
+    profile: McuProfile,
+    module: str,
+    facts: list[PinFact],
+    efuse=None,
 ) -> list[Diagnostic]:
     out: list[Diagnostic] = []
     gpio_map = netlist.gpio_map(profile.pin_aliases)
     mcu = netlist.find_mcu()
+
+    # eFuse 说 VDD_SPI 已固定 3.3V 时，S3/ESP32 上"拉高 strapping 脚会切 1.8V"这条不再成立
+    vdd_fixed_33 = bool(efuse and getattr(efuse, "forced", False)
+                        and str(getattr(efuse, "flash_voltage", "")) == "3.3V")
+    suppressed_pins = {45} if vdd_fixed_33 else set()
 
     for g in profile.groups:
         if not g.enabled:
             continue
         if g.applies_to and not fnmatch.fnmatch(module.lower(), g.applies_to.lower()):
             continue
-        used = [p for p in g.pins if p in gpio_map]
+        pins = [p for p in g.pins if p not in suppressed_pins]
+        used = [p for p in pins if p in gpio_map]
         if not used:
             continue
         detail = "，".join(f"GPIO{p}（{gpio_map[p]}）" for p in used)
+        note = g.precondition
+        if vdd_fixed_33 and len(pins) != len(g.pins):
+            note = (note + "；" if note else "") + "本板 eFuse 已把 VDD_SPI 固定为 3.3V，GPIO45 不再构成该风险"
         out.append(
             Diagnostic(
                 id=g.id,
@@ -201,7 +214,7 @@ def check_chip(
                 pin=", ".join(f"GPIO{p}" for p in used),
                 gpio=used[0],
                 hint=g.hint,
-                precondition=g.precondition,
+                precondition=note,
                 rule_source=g.source,
             )
         )
@@ -340,7 +353,11 @@ def check_level_mismatch(netlist: Netlist, profile: McuProfile) -> list[Diagnost
 
 
 def run_all(
-    netlist: Netlist, facts: list[PinFact], profile: McuProfile, module: str
+    netlist: Netlist,
+    facts: list[PinFact],
+    profile: McuProfile,
+    module: str,
+    efuse=None,
 ) -> list[Diagnostic]:
     diags: list[Diagnostic] = []
     try:
@@ -362,7 +379,7 @@ def run_all(
                     hint="补上 --firmware 目录即可启用「图纸 ↔ 代码」对比。",
                 )
             )
-        diags += check_chip(netlist, profile, module, facts)
+        diags += check_chip(netlist, profile, module, facts, efuse)
         diags += check_level_mismatch(netlist, profile)
     else:
         diags.append(

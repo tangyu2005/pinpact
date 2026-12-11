@@ -30,6 +30,7 @@ class AgentState:
     diags: list[Diagnostic] = field(default_factory=list)
     fixed: list[str] = field(default_factory=list)
     allow_write: bool = False  # 默认只读：不加 --apply 不许改文件
+    efuse: object | None = None  # 板子的 eFuse 事实，用来抑制前提不成立的告警
 
 
 @dataclass
@@ -89,7 +90,7 @@ def tool_check_rules(state: AgentState) -> dict:
         return {"error": "先调用 read_netlist"}
     if state.profile is None:
         state.profile = load_profile(state.rules_dir, state.mcu)
-    state.diags = run_all(state.netlist, state.facts, state.profile, state.module)
+    state.diags = run_all(state.netlist, state.facts, state.profile, state.module, state.efuse)
     c = report.counts(state.diags)
     return {
         "counts": c,
@@ -128,7 +129,7 @@ def tool_verify(state: AgentState) -> dict:
     if state.netlist is None or state.profile is None:
         return {"error": "先调用 read_netlist 与 check_rules"}
     facts = scan_dir(state.firmware) if state.firmware else []
-    state.diags = run_all(state.netlist, facts, state.profile, state.module)
+    state.diags = run_all(state.netlist, facts, state.profile, state.module, state.efuse)
     c = report.counts(state.diags)
     return {"counts": c, "passed": c["fatal"] == 0}
 

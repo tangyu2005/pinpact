@@ -1,0 +1,8 @@
+{
+  "chip": "esp32s3",
+  "flash_voltage": "3.3V",
+  "forced": true,
+  "flash_size": "16MB",
+  "mac": "3c:dc:75:68:c4:38",
+  "port": "COM30"
+}
