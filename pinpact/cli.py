@@ -83,7 +83,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"\n报告已写入 {out}")
     if args.pins_h:
         ph = Path(args.pins_h)
-        ph.write_text(report.render_pins_h(netlist), encoding="utf-8")
+        ph.write_text(
+            report.render_pins_h(netlist, profile.pin_aliases), encoding="utf-8", newline=""
+        )
         print(f"pins.h 已写入 {ph}")
 
     if args.verbose:

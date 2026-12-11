@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import re as _re
 
 from .model import Diagnostic, Netlist, SEVERITY_LABEL
 
@@ -68,25 +69,53 @@ def render_markdown(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_pins_h(netlist: Netlist) -> str:
-    """由网表反向生成引脚映射，作为唯一可信源。"""
-    gpio_map = netlist.gpio_map()
+_AUTO_NET = _re.compile(r"^(?:GPIO\d{1,2}|\$\S*|NET\d+)$", _re.I)
+
+
+def _sanitize(name: str) -> str:
+    return "".join(ch if ch.isalnum() else "_" for ch in name.upper()).strip("_")
+
+
+def _macro_for(net: str, netlist: Netlist) -> tuple[str, str]:
+    """决定宏名。自动命名的网络（GPIO12 / $1N779）改用对端位号，至少能定位。
+
+    返回 (宏名, 备注)。
+    """
+    if not _AUTO_NET.match(net):
+        return "PIN_" + _sanitize(net), net
+    try:
+        mcu_ref = netlist.find_mcu().ref
+    except ValueError:
+        mcu_ref = ""
+    for p in netlist.nets().get(net, []):
+        if p.ref != mcu_ref:
+            return "PIN_" + _sanitize(f"{p.ref}_{p.pin}"), f"{net}（自动命名）"
+    return "PIN_" + _sanitize(net), net
+
+
+def render_pins_h(netlist: Netlist, aliases: dict[str, int] | None = None) -> str:
+    """由网表反向生成引脚映射，作为唯一可信源。aliases 用于 TXD0→1 这类别名。"""
+    gpio_map = netlist.gpio_map(aliases)
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    skip = {"GND"}
     rows = []
+    used: dict[str, str] = {}
     for gpio, net in sorted(gpio_map.items(), key=lambda kv: kv[1]):
-        if net.upper() in skip or "GND" in net.upper():
+        if "GND" in net.upper():
             continue
-        macro = "PIN_" + "".join(ch if ch.isalnum() else "_" for ch in net.upper()).strip("_")
-        rows.append((macro, gpio, net))
+        macro, note = _macro_for(net, netlist)
+        if macro in used:
+            macro = f"{macro}_GPIO{gpio}"
+        used[macro] = note
+        rows.append((macro, gpio, note))
     lines = [
         "/* 由 PinPact 从原理图网表生成，请勿手工编辑。",
         f" * 工程：{netlist.name}",
         f" * 时间：{now}",
+        " * 说明：网络名是自动生成的（如 GPIO12），宏名改用对端位号，便于定位。",
         " */",
         "#pragma once",
         "",
     ]
-    for macro, gpio, net in rows:
-        lines.append(f"#define {macro:<24} {gpio:<3} /* {net} */")
+    for macro, gpio, note in rows:
+        lines.append(f"#define {macro:<26} {gpio:<3} /* {note} */")
     return "\n".join(lines) + "\n"
