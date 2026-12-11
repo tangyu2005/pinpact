@@ -163,8 +163,8 @@ def cmd_agent(args: argparse.Namespace) -> int:
 
     cfg = _llm.config() if not args.no_ai else None
     if cfg:
-        masked = f"{cfg['key'][:3]}…{cfg['key'][-4:]}"
-        print(f"模型：{cfg['model']} @ {cfg['base']}  key={masked}")
+        # 不打印密钥任何片段：演示录屏时这一行会被录进去
+        print(f"模型：{cfg['model']} @ {cfg['base']}  key=已加载（{len(cfg['key'])} 位）")
         if not (cfg["key"].startswith("sk-") or "." in cfg["key"]):
             print("提示：这个 key 不以 sk- 开头。DeepSeek 的密钥应以 sk- 开头，"
                   "你复制到的可能是密钥 ID 而不是密钥本身。", file=sys.stderr)
