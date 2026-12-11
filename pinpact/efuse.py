@@ -21,22 +21,41 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 _VOLT = re.compile(r"Flash voltage \(VDD_(?:SPI|SDIO)\) set to ([\d.]+)\s*V", re.I)
+_BY_PIN = re.compile(r"Flash voltage \(VDD_(?:SPI|SDIO)\) determined by GPIO(\d+)", re.I)
 
 
 @dataclass
 class EfuseFacts:
-    """只放规则真正会用到的几个事实，不存全量 eFuse。"""
+    """只放规则真正会用到的几个事实，不存全量 eFuse。
+
+    三种状态必须分开（混在一起会误判）：
+      1. applicable=False        —— 芯片没有这套机制（C3：Flash 在片内）
+      2. applicable=True, forced=False —— 有机制，但电压由引脚上电电平决定（32E）
+      3. applicable=True, forced=True  —— eFuse 已固定电压（S3-WROOM-1）
+    """
 
     chip: str = ""
-    flash_voltage: str = ""      # "3.3V" / "1.8V" / ""（未知）
-    forced: bool = False         # VDD_SPI 电压是否已被 eFuse 固定
+    flash_voltage: str = ""      # "3.3V" / "1.8V" / ""（由引脚决定或未知）
+    forced: bool = False         # 电压是否已被 eFuse 固定
+    applicable: bool = True      # 该芯片是否有 VDD_SPI/SDIO 这套机制
+    by_pin: str = ""             # 由哪个脚决定（如 "GPIO12"）
     flash_size: str = ""
     mac: str = ""
     port: str = ""
+    ok: bool = False             # 是否真的读到了东西（连接失败的兜底判断）
 
     @property
     def known(self) -> bool:
-        return bool(self.flash_voltage)
+        return self.applicable
+
+    def state_text(self) -> str:
+        if not self.applicable:
+            return "N/A（该芯片无此 eFuse）"
+        if self.forced:
+            return f"{self.flash_voltage or '已固定'}"
+        if self.by_pin:
+            return f"未固定（由 {self.by_pin} 决定）"
+        return "未固定"
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2)
@@ -62,12 +81,22 @@ def read_from_port(port: str, chip: str = "esp32s3") -> EfuseFacts:
     if m:
         facts.flash_voltage = m.group(1) + "V"
         facts.forced = True
+        facts.applicable = True
     else:
-        # 退回看两个位：FORCE 为真且 TIEH 指向 3V3，同样说明已固定
-        if re.search(r"VDD_SPI_FORCE[^\n]*=\s*True|XPD_SDIO_FORCE[^\n]*=\s*True", out):
-            facts.forced = True
-            if re.search(r"VDD_SPI_TIEH[^\n]*(VDD3P3|RTC_IO)|XPD_SDIO_TIEH[^\n]*1\.8V", out):
-                facts.flash_voltage = "1.8V" if "1.8V" in out else "3.3V"
+        m2 = _BY_PIN.search(out)
+        if m2:
+            facts.applicable = True
+            facts.forced = False
+            facts.by_pin = "GPIO" + m2.group(1)
+        else:
+            # 既没有 "set to" 也没有 "determined by"，看是否存在相关位
+            facts.applicable = bool(re.search(r"XPD_SDIO_(?:FORCE|TIEH|REG)|VDD_SPI_(?:FORCE|TIEH)", out))
+            if facts.applicable:
+                facts.forced = bool(
+                    re.search(r"VDD_SPI_FORCE[^\n]*=\s*True|XPD_SDIO_FORCE[^\n]*=\s*True", out)
+                )
+                if facts.forced and "1.8V" in out:
+                    facts.flash_voltage = "1.8V"
 
     rc2, out2 = _run(["esptool", "--port", port, "--chip", chip, "flash_id"])
     m2 = re.search(r"Detected flash size:\s*(\S+)", out2)
@@ -79,6 +108,7 @@ def read_from_port(port: str, chip: str = "esp32s3") -> EfuseFacts:
     m4 = re.search(r"Chip is (\S+[^\n(]*)", out2)
     if m4:
         facts.chip = m4.group(1).strip()
+    facts.ok = bool(facts.flash_size or facts.mac or facts.by_pin or facts.forced)
     return facts
 
 

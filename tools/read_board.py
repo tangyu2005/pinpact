@@ -30,10 +30,24 @@ def main() -> int:
     args = ap.parse_args()
 
     facts = read_from_port(args.port, args.chip)
-    if not facts.known:
+    if not facts.ok:
+        print(
+            f"❌ 读不到数据（{args.port} 上可能没有板子，或连接失败）。\n"
+            "   不会覆盖已有缓存——请确认板子插好、端口号正确后重试。",
+            file=sys.stderr,
+        )
+        return 2
+    if not facts.applicable:
         print(
             "ℹ️ 这块芯片没有 VDD_SPI/SDIO 电压 eFuse（例如 C3 的 Flash 在片内），"
-            "所以「eFuse 是否固定」对它是 N/A，不是「未固定」。",
+            "「eFuse 是否固定」对它是 N/A，不是「未固定」。",
+            file=sys.stderr,
+        )
+    elif not facts.forced:
+        print(
+            f"⚠️ 这块板的 Flash 电压**未固定**"
+            + (f"，由 {facts.by_pin} 上电电平决定" if facts.by_pin else "")
+            + " —— strapping 规则对它是**真风险**，不是假警报。",
             file=sys.stderr,
         )
 
@@ -43,13 +57,13 @@ def main() -> int:
     js.write_text(facts.to_json(), encoding="utf-8", newline="")
     print(f"已存 {js}")
     print()
-    na = not facts.known
     print("表行（粘进 docs/板卡清单.md）：")
+    force_col = "N/A" if not facts.applicable else (1 if facts.forced else 0)
+    tieh_col = "N/A" if not facts.applicable else ("已固定" if facts.forced else f"未固定（{facts.by_pin or '引脚'}）")
+    volt_col = "不适用" if not facts.applicable else (facts.flash_voltage or "由引脚决定")
     print(
         f"| {args.row or args.chip} | {facts.chip or args.chip} | {facts.flash_size} | "
-        f"{'N/A' if na else (1 if facts.forced else 0)} | "
-        f"{'N/A' if na else ('已固定' if facts.forced else '未固定')} | "
-        f"{'不适用' if na else (facts.flash_voltage or '未知')} | "
+        f"{force_col} | {tieh_col} | {volt_col} | "
         f"正常（{args.port}） | MAC {facts.mac} |"
     )
     return 0

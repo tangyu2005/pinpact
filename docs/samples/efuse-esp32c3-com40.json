@@ -1,8 +1,0 @@
-{
-  "chip": "esp32c3",
-  "flash_voltage": "",
-  "forced": false,
-  "flash_size": "4MB",
-  "mac": "20:d5:c2:25:24:0c",
-  "port": "COM40"
-}
