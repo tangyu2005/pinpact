@@ -1,0 +1,4 @@
+﻿project,path,fatal,warn,info,ids
+A-ams1117,cases\A-ams1117,0,0,1,NO_MCU
+B-lora,cases\B-lora,0,2,2,ESP32_STRAPPING;ESP32_UART0;LEVEL_5V_INPUT;NO_FIRMWARE
+D-weather-station,cases\D-weather-station,1,2,1,ESP32_FLASH;ESP32_STRAPPING;NO_FIRMWARE;PWR_NAME_SPLIT

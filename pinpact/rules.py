@@ -351,6 +351,48 @@ def check_level_mismatch(netlist: Netlist, profile: McuProfile) -> list[Diagnost
     return out
 
 
+# 从工程的器件属性里判断它到底是哪一颗芯片（顺序敏感：S3/C3 要排在 ESP32 前面）
+_MCU_FAMILIES: list[tuple[tuple[str, ...], str]] = [
+    (("ESP32-S3", "ESP32S3"), "esp32s3"),
+    (("ESP32-C3", "ESP32C3"), "esp32c3"),
+    (("ESP32-S2", "ESP32S2"), "esp32s2"),
+    (("ESP32-C6", "ESP32C6"), "esp32c6"),
+    (("ESP32-P4", "ESP32P4"), "esp32p4"),
+    (("ESP32",), "esp32"),
+]
+
+
+def detect_mcu_family(netlist: Netlist) -> str | None:
+    """从网表判断主控属于哪个系列；判断不出来返回 None。"""
+    try:
+        c = netlist.find_mcu()
+    except ValueError:
+        return None
+    hay = " ".join([c.value, c.footprint, *c.props.values()]).upper()
+    for keys, fam in _MCU_FAMILIES:
+        if any(k in hay for k in keys):
+            return fam
+    return None
+
+
+def check_mcu_match(netlist: Netlist, profile: McuProfile) -> Diagnostic | None:
+    """工程主控与 --mcu 不一致时报警：宁可停下，也不要用错规则表得出结论。"""
+    fam = detect_mcu_family(netlist)
+    if fam is None or not profile.mcu or fam == profile.mcu:
+        return None
+    return Diagnostic(
+        id="MCU_MISMATCH",
+        severity="fatal",
+        title="芯片型号与规则表不一致",
+        message=(
+            f"这个工程的主控是 {fam}，但本次按 {profile.mcu} 的规则检查——"
+            f"两条约束表完全不同（例如 GPIO6–11 在经典 ESP32 上是 Flash 总线，在 S3 上是普通 IO）。"
+        ),
+        hint=f"改用 --mcu {fam} 重跑；在此之前，芯片级结论一律不可信。",
+        rule_source="工程型号探测",
+    )
+
+
 # ---------- 汇总 ----------
 
 
@@ -369,20 +411,25 @@ def run_all(
         has_mcu = False
 
     if has_mcu:
-        if facts:
-            diags += check_consistency(netlist, facts, aliases=profile.pin_aliases)
+        mismatch = check_mcu_match(netlist, profile)
+        if mismatch is not None:
+            # 用错规则表时，芯片级结论一律不可信 → 只报这一条，不跑芯片规则
+            diags.append(mismatch)
         else:
-            diags.append(
-                Diagnostic(
-                    id="NO_FIRMWARE",
-                    severity="info",
-                    title="未提供固件",
-                    message="跳过引脚契约对比，本次只做芯片/模组约束与电源连通性检查（无固件模式）。",
-                    hint="补上 --firmware 目录即可启用「图纸 ↔ 代码」对比。",
+            if facts:
+                diags += check_consistency(netlist, facts, aliases=profile.pin_aliases)
+            else:
+                diags.append(
+                    Diagnostic(
+                        id="NO_FIRMWARE",
+                        severity="info",
+                        title="未提供固件",
+                        message="跳过引脚契约对比，本次只做芯片/模组约束与电源连通性检查（无固件模式）。",
+                        hint="补上 --firmware 目录即可启用「图纸 ↔ 代码」对比。",
+                    )
                 )
-            )
-        diags += check_chip(netlist, profile, module, facts, efuse)
-        diags += check_level_mismatch(netlist, profile)
+            diags += check_chip(netlist, profile, module, facts, efuse)
+            diags += check_level_mismatch(netlist, profile)
     else:
         diags.append(
             Diagnostic(

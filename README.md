@@ -98,6 +98,24 @@ python -m pinpact agent --project cases/D-weather-station \
 Agent 可调用的工具（`pinpact/agent/tools.py`）：`read_netlist` / `scan_firmware` / `check_rules` / `apply_fix` / `verify` / `write_report`。
 可挂载形态见 [SKILL.md](SKILL.md)。
 
+## 误报率怎么量
+
+```bash
+# 一批工程一起跑，按工程主控自动选规则表
+python tools/batch_check.py --root cases
+```
+
+```
+工程                    芯片        元件  网络  致命  警告  建议
+A-ams1117               esp32        8     4     0     0     1
+B-lora                  esp32       50    45     0     2     2
+D-weather-station       esp32s3      9    15     0     2     2
+```
+
+**用错规则表会被当场拦住**：拿 S3 的工程按经典 ESP32 检查时，工具只报一条
+`MCU_MISMATCH`（"这个工程是 esp32s3，不要用 esp32 的规则"），而不是给出
+"GPIO8/9 是 Flash 总线、板子不启动"这种**基于错误前提的吓人结论**。
+
 ## 案例一览
 
 | 案例 | 工程来源 | 固件 | 验收点 | CI |
