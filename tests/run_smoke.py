@@ -73,6 +73,8 @@ def main() -> int:
         text = (tmp_fw / "sensors.h").read_text(encoding="utf-8")
         assert "#define RAIN_PIN     5" in text, text
         assert (tmp_fw / "sensors.h.bak").is_file(), "没留备份"
+        # 回归：写回不得把 CRLF 变成 \r\r\n
+        assert b"\r\r\n" not in (tmp_fw / "sensors.h").read_bytes(), "修复把换行写坏了"
         after, _ = _diags(tmp_fw)
         assert "PIN_MISMATCH" not in {d.id for d in after}, "修复后仍有脱钩"
     finally:

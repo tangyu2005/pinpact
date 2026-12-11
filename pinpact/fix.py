@@ -91,6 +91,9 @@ def apply(patches: list[Patch], firmware_dir: Path, dry_run: bool = False) -> li
         if not backup.exists():
             shutil.copy2(path, backup)  # 原样备份，不做转码
         lines[p.line - 1] = new_line
-        path.write_text("".join(lines), encoding=encoding)
+        # newline="" 关键：默认文本模式会把 \n 再翻译成 \r\n，
+        # 导致原本的 CRLF 变成 \r\r\n（每行多一个空行，行号全乱）
+        with path.open("w", encoding=encoding, newline="") as fh:
+            fh.write("".join(lines))
         p.ok = True
     return patches
