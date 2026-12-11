@@ -37,6 +37,15 @@ jobs:
             --mcu esp32 --module wroom-32e \
             --expect cases/B-lora/expected.json
 
+      # 案例 B2：同一块板 + 网表生成的 pins.h，验收零脱钩
+      - name: 案例 B2 回归
+        run: |
+          python -m pinpact check \
+            --project cases/B-lora/jlc_netlist.json \
+            --firmware cases/B2-lora-fw/firmware \
+            --mcu esp32 --module wroom-32e \
+            --expect cases/B2-lora-fw/expected.json
+
       # 案例 D 本身就是「有致命项」的工程，所以用 --no-fail 只验证流程可跑通
       - name: 案例 D 流程校验
         run: |

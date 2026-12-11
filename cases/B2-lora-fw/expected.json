@@ -1,0 +1,10 @@
+{
+  "case": "B2-lora-fw",
+  "mcu": "esp32",
+  "module": "wroom-32e",
+  "project": "cases/B-lora/jlc_netlist.json",
+  "counts": {"fatal": 0, "warn": 2, "info": 1},
+  "ids": ["ESP32_STRAPPING", "LEVEL_5V_INPUT", "ESP32_UART0"],
+  "forbid_ids": ["PIN_MISMATCH", "NO_FIRMWARE", "NET_NO_FACT", "FACT_NO_NET"],
+  "note": "固件引脚全部来自网表生成的 pins.h，验收点是零脱钩；一旦改错任一宏，应出现 PIN_MISMATCH 且定位到 pins.h 行号"
+}
