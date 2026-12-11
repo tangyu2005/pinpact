@@ -57,8 +57,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         if efuse:
             print(
                 f"eFuse：{efuse.chip or '?'} · Flash {efuse.flash_size or '?'} · "
-                f"VDD_SPI={efuse.flash_voltage or '未知'}"
-                + ("（已固定）" if efuse.forced else "")
+                f"Flash 电压 {efuse.state_text()}"
             )
     profile = load_profile(rules_dir, args.mcu)
     module = args.module or ""

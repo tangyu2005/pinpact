@@ -181,3 +181,5 @@ class McuProfile:
     input_only: list[int] = field(default_factory=list)
     uart0: list[int] = field(default_factory=list)
     pin_aliases: dict[str, int] = field(default_factory=dict)
+    # 决定 Flash 电压的那个脚：经典 ESP32 是 GPIO12(MTDI)，S3 是 GPIO45；C3 没有
+    vdd_pin: int | None = None

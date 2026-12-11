@@ -77,6 +77,7 @@ def load_profile(rules_dir: Path, mcu: str) -> McuProfile:
             str(k).strip().upper(): int(v)
             for k, v in (data.get("pin_aliases") or {}).items()
         },
+        vdd_pin=(int(data["vdd_pin"]) if data.get("vdd_pin") is not None else None),
     )
 
 
@@ -186,10 +187,11 @@ def check_chip(
     gpio_map = netlist.gpio_map(profile.pin_aliases)
     mcu = netlist.find_mcu()
 
-    # eFuse 说 VDD_SPI 已固定 3.3V 时，S3/ESP32 上"拉高 strapping 脚会切 1.8V"这条不再成立
+    # eFuse 说电压已固定 3.3V 时，那颗"电压选择脚"不再构成风险
+    # （经典 ESP32 = GPIO12/MTDI，S3 = GPIO45；由各芯片 yaml 的 vdd_pin 指定）
     vdd_fixed_33 = bool(efuse and getattr(efuse, "forced", False)
                         and str(getattr(efuse, "flash_voltage", "")) == "3.3V")
-    suppressed_pins = {45} if vdd_fixed_33 else set()
+    suppressed_pins = {profile.vdd_pin} if (vdd_fixed_33 and profile.vdd_pin is not None) else set()
 
     for g in profile.groups:
         if not g.enabled:

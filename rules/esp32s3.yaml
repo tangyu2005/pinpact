@@ -54,3 +54,5 @@ groups:
 
 input_only: []
 uart0: [43, 44]
+# 决定 VDD_SPI 电压的脚（GPIO45）。eFuse 已固定 3.3V 时，这颗脚不再构成风险
+vdd_pin: 45

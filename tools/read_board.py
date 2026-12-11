@@ -53,7 +53,9 @@ def main() -> int:
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    js = out / f"efuse-{args.chip}-{args.port.lower()}.json"
+    # 按 MAC 命名：不同板子可能插在同一个 COM 口上，按端口命名会互相覆盖
+    tag = (facts.mac or "").replace(":", "") or args.port.lower()
+    js = out / f"efuse-{args.chip}-{tag}.json"
     js.write_text(facts.to_json(), encoding="utf-8", newline="")
     print(f"已存 {js}")
     print()
