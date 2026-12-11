@@ -98,6 +98,17 @@ python -m pinpact agent --project cases/D-weather-station \
 Agent 可调用的工具（`pinpact/agent/tools.py`）：`read_netlist` / `scan_firmware` / `check_rules` / `apply_fix` / `verify` / `write_report`。
 可挂载形态见 [SKILL.md](SKILL.md)。
 
+## 案例一览
+
+| 案例 | 工程来源 | 固件 | 验收点 | CI |
+|---|---|---|---|---|
+| **A** AMS1117 | 真实（自绘降压模块） | 无 | 零误报基准 | ✅ |
+| **B** Lora 板 | 真实（ESP32-WROOM-32E） | 无 | 无固件模式：5 个 strapping 全占、5V 器件被 3.3V 直驱 | ✅ |
+| **B2** Lora + 固件 | 同 B | **网表生成的 `pins.h`** | **零脱钩**（"消除"而非"提醒"）；改错任一宏必报并定位到行 | ✅ |
+| **D** 气象站 | 合成 | 手写，含 4 个坑 | 有固件模式：6 条诊断 | ✅ |
+
+B 与 B2 用同一份网表，差别只在"有没有固件"——这组对照直接回答「板子回来才写固件，这工具有什么用」。
+
 ## 当前支持
 
 | 项 | 状态 |
