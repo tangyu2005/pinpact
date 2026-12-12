@@ -46,6 +46,8 @@ python -m pinpact agent --project cases/D-weather-station \
 - 有 `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` → 模型决策（真 Agent）
 - 无密钥 或 `--no-ai` → 确定性流程（同样能出结论，CI 用这条）
 - 默认**只读**：只出修复计划；要真改文件加 `--apply`
+- 给了 `--port COM3` 时，Agent 会**自己去读这块板子的 eFuse**（只读，会让板子复位一次）；
+  读失败它会如实说“状态未知、按最坏情况评估”，而不是假装读过
 
 ## 输出
 

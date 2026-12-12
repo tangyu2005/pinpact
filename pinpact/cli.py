@@ -182,6 +182,7 @@ def cmd_agent(args: argparse.Namespace) -> int:
         rules_dir=Path(args.rules).resolve() if args.rules else DEFAULT_RULES,
         allow_write=args.apply,
         efuse=_resolve_efuse(args.efuse),
+        port=args.port or "",
     )
     from .agent import llm as _llm
 
@@ -247,6 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--goal", default="检查这块板能不能打样")
     a.add_argument("--rules", default=None)
     a.add_argument("--efuse", default=None, help="eFuse 来源：COM 口或 json 文件")
+    a.add_argument("--port", default="", help="串口号（如 COM3）；给了才允许 Agent 自己读板子")
     a.add_argument("--no-ai", action="store_true", help="强制确定性流程（不使用模型）")
     a.add_argument("--apply", action="store_true", help="允许真的改文件（默认只读，只出计划）")
     a.set_defaults(func=cmd_agent)

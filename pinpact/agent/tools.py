@@ -31,6 +31,7 @@ class AgentState:
     fixed: list[str] = field(default_factory=list)
     allow_write: bool = False  # 默认只读：不加 --apply 不许改文件
     efuse: object | None = None  # 板子的 eFuse 事实，用来抑制前提不成立的告警
+    port: str = ""               # 串口；给了才允许 Agent 自己读板子
 
 
 @dataclass
@@ -155,6 +156,36 @@ def tool_write_report(state: AgentState, out: str | None = None) -> dict:
     return {"path": str(target), "bytes": len(md)}
 
 
+def tool_read_efuse(state: AgentState) -> dict:
+    """读板子的 eFuse（只读，会让板子复位一次）。
+
+    这是唯一一个"要看真实硬件"的工具——用来把"前提"从猜测变成事实：
+    Flash 电压若已被 eFuse 固定，GPIO12/45 那条告警就不该报。
+    """
+    if not state.port:
+        return {
+            "skipped": True,
+            "reason": "没有给串口（--port）。eFuse 状态未知，规则会按最坏情况报。",
+        }
+    from .. import efuse as efuse_mod
+
+    try:
+        facts = efuse_mod.read_from_port(state.port, state.mcu)
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}", "port": state.port}
+    if not facts.ok:
+        return {"error": "读不到数据（板子没插好或端口不对）", "port": state.port}
+    state.efuse = facts
+    return {
+        "chip": facts.chip,
+        "flash_size": facts.flash_size,
+        "mac": facts.mac,
+        "flash_voltage": facts.state_text(),
+        "applicable": facts.applicable,
+        "forced": facts.forced,
+    }
+
+
 def build_tools() -> list[ToolSpec]:
     return [
         ToolSpec(
@@ -168,6 +199,13 @@ def build_tools() -> list[ToolSpec]:
             "扫描固件源码里的引脚定义（#define / const / pinMode），返回文件数与定义数。没有固件目录时返回 skipped。",
             {"type": "object", "properties": {}, "required": []},
             tool_scan_firmware,
+        ),
+        ToolSpec(
+            "read_efuse",
+            "读连接在串口上的这块板子的 eFuse（只读，会让板子复位一次），拿到 Flash 电压是否已固定。"
+            "没给串口时返回 skipped。读到结果后再跑 check_rules，能避免'前提不成立'的假警报。",
+            {"type": "object", "properties": {}, "required": []},
+            tool_read_efuse,
         ),
         ToolSpec(
             "check_rules",

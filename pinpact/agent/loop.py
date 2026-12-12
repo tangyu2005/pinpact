@@ -20,12 +20,14 @@ SYSTEM_PROMPT = """你是 PinPact，一个硬件工程检查助手。你的任�
 
 规则：
 1. 先调用 read_netlist，否则没有数据。
-2. 有固件目录时调用 scan_firmware；没有就跳过（无固件模式）。
-3. 调用 check_rules 拿到诊断。
-4. 只有在存在引脚脱钩（PIN_MISMATCH）且有固件时才用 apply_fix；改完必须调用 verify 复检。
-5. 最后调用 write_report 落盘。
-6. 不要凭空推断引脚，一切结论必须来自工具返回。
-7. 完成后用中文给出一句话结论：能打样 / 不能打样 / 需人工确认，并说明依据的条数。
+2. 如果用户给了串口，**先调用 read_efuse 读这块板子**——Flash 电压是否被固定会改变结论；
+   没给串口就不要猜，直接按最坏情况报。
+3. 有固件目录时调用 scan_firmware；没有就跳过（无固件模式）。
+4. 调用 check_rules 拿到诊断。
+5. 只有在存在引脚脱钩（PIN_MISMATCH）且有固件时才用 apply_fix；改完必须调用 verify 复检。
+6. 最后调用 write_report 落盘。
+7. 不要凭空推断引脚，一切结论必须来自工具返回。
+8. 完成后用中文给出一句话结论：能打样 / 不能打样 / 需人工确认，并说明依据的条数。
 最多 8 步。"""
 
 
@@ -56,6 +58,8 @@ def run_deterministic(state: AgentState, goal: str) -> Run:
     tools = build_tools()
     steps: list[Step] = []
     steps.append(_run_tool(tools, state, "read_netlist", {}, "先拿网表"))
+    if state.port:
+        steps.append(_run_tool(tools, state, "read_efuse", {}, "有串口，先读这块板子"))
     steps.append(_run_tool(tools, state, "scan_firmware", {}, "再扫固件"))
     steps.append(_run_tool(tools, state, "check_rules", {}, "跑规则"))
     has_mismatch = any(d.id == "PIN_MISMATCH" for d in state.diags)
@@ -82,7 +86,8 @@ def run_llm(state: AgentState, goal: str, cfg: dict) -> Run:
             "content": (
                 f"目标：{goal}\n"
                 f"工程：{state.project}\n固件：{state.firmware or '（未提供）'}\n"
-                f"芯片：{state.mcu}  模组：{state.module or '未指定'}"
+                f"芯片：{state.mcu}  模组：{state.module or '未指定'}\n"
+                f"串口：{state.port or '（未提供，不要调用 read_efuse）'}"
             ),
         },
     ]
