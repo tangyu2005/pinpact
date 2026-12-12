@@ -200,9 +200,10 @@ def cmd_agent(args: argparse.Namespace) -> int:
         print(f"\n[模型调用失败] {e}", file=sys.stderr)
         print(
             "排查顺序：\n"
-            "  1. key 是否完整（DeepSeek 以 sk- 开头，长度 35/51）；\n"
+            "  1. key 是否完整（各家格式不同；DeepSeek 以 sk- 开头）；\n"
             "  2. .env 里是否有空格、引号、换行残留；\n"
-            "  3. 用 --no-ai 验证流程本身是否正常（不依赖模型）。",
+            "  3. 有的模型对 temperature 有硬要求，用 PINPACT_LLM_TEMPERATURE 调；\n"
+            "  4. 用 --no-ai 验证流程本身是否正常（不依赖模型）。",
             file=sys.stderr,
         )
         return 2

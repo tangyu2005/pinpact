@@ -21,3 +21,6 @@ dist/
 !.env.example
 *.key
 secrets/
+
+# Arduino 编译产物
+build/
