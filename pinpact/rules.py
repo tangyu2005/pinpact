@@ -78,6 +78,9 @@ def load_profile(rules_dir: Path, mcu: str) -> McuProfile:
             for k, v in (data.get("pin_aliases") or {}).items()
         },
         vdd_pin=(int(data["vdd_pin"]) if data.get("vdd_pin") is not None else None),
+        strapping_pull={
+            int(k): str(v).lower() for k, v in (data.get("strapping_pull") or {}).items()
+        },
     )
 
 
@@ -393,6 +396,61 @@ def check_mcu_match(netlist: Netlist, profile: McuProfile) -> Diagnostic | None:
     )
 
 
+_CONNECTOR_REF = re.compile(r"^(?:CN|H|J|P|X|CON|HEADER)\d+$", re.I)
+
+
+def check_strapping_pull(netlist: Netlist, profile: McuProfile) -> list[Diagnostic]:
+    """strapping 脚只连到连接器、没有任何外部上下拉 → 上电电平全靠芯片内部弱上下拉。
+
+    为什么要单列一条：芯片内部只有 ~45kΩ，一个带上拉的模块（10k）就能把电平顶到
+    2.5V 以上，于是 MTDI 被采成 1 → Flash 供电切 1.8V → 板子起不来。
+    **判据只看"有没有电阻"**：连了电阻就不报，避免和"脚被占用"那条重复刷屏。
+    """
+    out: list[Diagnostic] = []
+    try:
+        mcu = netlist.find_mcu()
+    except ValueError:
+        return out
+    gpio_map = netlist.gpio_map(profile.pin_aliases)
+    nets = netlist.nets()
+
+    strapping: set[int] = set()
+    for g in profile.groups:
+        if "STRAPPING" in g.id.upper():
+            strapping |= set(g.pins)
+
+    for gpio in sorted(strapping & set(gpio_map)):
+        net = gpio_map[gpio]
+        peers = [p for p in nets.get(net, []) if p.ref != mcu.ref]
+        if not peers:
+            continue
+        has_resistor = any(p.ref.upper().startswith("R") for p in peers)
+        only_connectors = all(_CONNECTOR_REF.match(p.ref) for p in peers)
+        if has_resistor or not only_connectors:
+            continue
+
+        want = profile.strapping_pull.get(gpio, "")
+        how = {"down": "10k 下拉到 GND", "up": "10k 上拉到 3V3"}.get(want, "10k 上下拉到确定电平")
+        out.append(
+            Diagnostic(
+                id="STRAPPING_NO_PULL",
+                severity="warn",
+                title="strapping 脚只引到连接器，无外部上下拉",
+                message=(
+                    f"GPIO{gpio}（{net}）只连到 {', '.join(p.ref for p in peers)}，"
+                    f"网络上没有任何电阻——上电电平全靠芯片内部约 45kΩ 的弱上下拉。"
+                ),
+                ref=mcu.ref,
+                pin=f"GPIO{gpio}",
+                gpio=gpio,
+                hint=f"建议加 {how}；或干脆不把这颗脚引到排针。",
+                precondition="芯片内部弱上下拉不足以对抗外部 10k 级上拉；模块插上后上电电平可能被判错",
+                rule_source="ESP32 datasheet · Strapping Pins 默认上下拉",
+                )
+        )
+    return out
+
+
 # ---------- 汇总 ----------
 
 
@@ -429,6 +487,7 @@ def run_all(
                     )
                 )
             diags += check_chip(netlist, profile, module, facts, efuse)
+            diags += check_strapping_pull(netlist, profile)
             diags += check_level_mismatch(netlist, profile)
     else:
         diags.append(

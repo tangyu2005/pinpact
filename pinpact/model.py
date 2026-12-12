@@ -183,3 +183,5 @@ class McuProfile:
     pin_aliases: dict[str, int] = field(default_factory=dict)
     # 决定 Flash 电压的那个脚：经典 ESP32 是 GPIO12(MTDI)，S3 是 GPIO45；C3 没有
     vdd_pin: int | None = None
+    # strapping 脚上电需要的电平：{"down": 低, "up": 高}
+    strapping_pull: dict[int, str] = field(default_factory=dict)

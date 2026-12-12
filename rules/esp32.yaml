@@ -34,6 +34,13 @@ input_only: [34, 35, 36, 37, 38, 39]
 uart0: [1, 3]
 # 决定 Flash 电压的脚（MTDI）。eFuse 已固定 3.3V 时，这颗脚不再构成风险
 vdd_pin: 12
+# strapping 脚上电需要的电平（芯片内部只有 ~45kΩ 弱上下拉，不能当设计保证）
+strapping_pull:
+  0: up
+  2: down
+  5: up
+  12: down
+  15: up
 
 # 模组引脚名 → GPIO 编号（WROOM 系列不直接写 IO1/IO3/IO36/IO39）
 pin_aliases:
