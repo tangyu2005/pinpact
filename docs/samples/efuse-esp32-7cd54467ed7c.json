@@ -1,0 +1,11 @@
+{
+  "chip": "esp32",
+  "flash_voltage": "",
+  "forced": false,
+  "applicable": true,
+  "by_pin": "GPIO12",
+  "flash_size": "4MB",
+  "mac": "7c:d5:44:67:ed:7c",
+  "port": "COM4",
+  "ok": true
+}

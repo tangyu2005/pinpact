@@ -85,6 +85,25 @@
 
 **这三条正是“多模型兼容”要证明的东西**：不是换个 base_url 就行，每家都有各自的脾气。
 
+## 五、真板实测（2026-12-12）
+
+把 Lora 板插上（COM4），同一轮 Agent 跑下来的轨迹：
+
+```
+1. read_netlist     components=50, nets=45, mcu=U6
+2. read_efuse       chip=esp32, flash=4MB, mac=7c:d5:44:67:ed:7c
+3. scan_firmware    files=2, facts=52
+4. check_rules
+5. write_report
+```
+
+模型据此给出的结论（节选）：
+
+> **eFuse 读到 Flash 电压未固定（由 GPIO12 决定）**，也就是说 GPIO12 在上电时的电平会直接决定 Flash 供电电压，
+> 外部电路占用它存在上电误配置风险，**必须人工确认 GPIO12 的上电默认电平**。
+
+**它没有照本宣科地报“strapping 被占”**，而是先读板子、再用读数加强结论。这条把"工具真的看过这块板"变成了模型能引用的事实。
+
 ### 补记：读硬件失败时的行为（2026-12-12）
 
 给 `--port COM3` 但没插板子，模型的反应：
