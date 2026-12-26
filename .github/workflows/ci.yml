@@ -46,6 +46,15 @@ jobs:
             --mcu esp32 --module wroom-32e \
             --expect cases/B2-lora-fw/expected.json
 
+      # 案例 E：ESP32-C3（第三款芯片），验证三条 C3 规则 + 固件零脱钩
+      - name: 案例 E 回归
+        run: |
+          python -m pinpact check \
+            --project cases/E-c3-sensor \
+            --firmware cases/E-c3-sensor/firmware \
+            --mcu esp32c3 \
+            --expect cases/E-c3-sensor/expected.json
+
       # 案例 D 本身就是「有致命项」的工程，所以用 --no-fail 只验证流程可跑通
       - name: 案例 D 流程校验
         run: |

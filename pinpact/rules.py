@@ -326,6 +326,9 @@ def check_level_mismatch(netlist: Netlist, profile: McuProfile) -> list[Diagnost
     for c in netlist.components:
         if c.ref == mcu.ref or len(c.pins) < 3:
             continue
+        # 连接器不是"5V 器件"：USB-C 有 VBUS 5V，但 D+/D- 属于 3.3V 信号域（C3 的原生 USB 就是接它）
+        if _CONNECTOR_REF.match(c.ref):
+            continue
         nets = {p.net for p in c.pins if p.net}
         if not any(_FIVE_V.search(n) for n in nets):
             continue
@@ -396,7 +399,7 @@ def check_mcu_match(netlist: Netlist, profile: McuProfile) -> Diagnostic | None:
     )
 
 
-_CONNECTOR_REF = re.compile(r"^(?:CN|H|J|P|X|CON|HEADER)\d+$", re.I)
+_CONNECTOR_REF = re.compile(r"^(?:CN|H|J|P|X|CON|HEADER|USB)\d+$", re.I)
 
 
 def check_strapping_pull(netlist: Netlist, profile: McuProfile) -> list[Diagnostic]:

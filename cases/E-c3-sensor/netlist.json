@@ -1,0 +1,100 @@
+{
+  "name": "c3-sensor",
+  "source": "合成工程（案例 E）：按 ESP32-C3 典型传感器节点结构编写，用于验证 esp32c3.yaml 的三条规则",
+  "components": [
+    {
+      "ref": "U1",
+      "value": "ESP32-C3-MINI-1-N4",
+      "footprint": "C3-MINI-1",
+      "props": {"Manufacturer Part": "ESP32-C3-MINI-1-N4", "Description": "ESP32-C3 module 4MB embedded flash"},
+      "pins": [
+        {"pin": "1", "name": "GND", "net": "GND"},
+        {"pin": "2", "name": "3V3", "net": "3V3"},
+        {"pin": "3", "name": "IO2", "net": "KEY"},
+        {"pin": "4", "name": "IO8", "net": "LED"},
+        {"pin": "5", "name": "IO9", "net": "BOOT"},
+        {"pin": "6", "name": "IO18", "net": "USB_DN"},
+        {"pin": "7", "name": "IO19", "net": "USB_DP"},
+        {"pin": "8", "name": "IO20", "net": "UART_RX"},
+        {"pin": "9", "name": "IO21", "net": "UART_TX"},
+        {"pin": "10", "name": "EN", "net": "EN"}
+      ]
+    },
+    {
+      "ref": "USB1",
+      "value": "TYPE-C16PIN",
+      "footprint": "USB-C",
+      "pins": [
+        {"pin": "A4", "name": "VBUS", "net": "+5V"},
+        {"pin": "A1", "name": "GND", "net": "GND"},
+        {"pin": "A6", "name": "DP1", "net": "USB_DP"},
+        {"pin": "A7", "name": "DN1", "net": "USB_DN"}
+      ]
+    },
+    {
+      "ref": "U2",
+      "value": "AMS1117-3.3",
+      "footprint": "SOT-223",
+      "pins": [
+        {"pin": "3", "name": "VIN", "net": "+5V"},
+        {"pin": "2", "name": "VOUT", "net": "3V3"},
+        {"pin": "1", "name": "GND", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "SW1",
+      "value": "KEY",
+      "footprint": "SMD",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "KEY"},
+        {"pin": "2", "name": "2", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "SW2",
+      "value": "BOOT",
+      "footprint": "SMD",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "BOOT"},
+        {"pin": "2", "name": "2", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "R3",
+      "value": "1k",
+      "footprint": "0603",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "LED"},
+        {"pin": "2", "name": "2", "net": "LED_R"}
+      ]
+    },
+    {
+      "ref": "D1",
+      "value": "LED",
+      "footprint": "0603",
+      "pins": [
+        {"pin": "1", "name": "A", "net": "LED_R"},
+        {"pin": "2", "name": "K", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "H1",
+      "value": "HEADER-3P",
+      "footprint": "2.54mm",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "UART_RX"},
+        {"pin": "2", "name": "2", "net": "UART_TX"},
+        {"pin": "3", "name": "3", "net": "GND"}
+      ]
+    },
+    {
+      "ref": "R4",
+      "value": "10k",
+      "footprint": "0603",
+      "pins": [
+        {"pin": "1", "name": "1", "net": "EN"},
+        {"pin": "2", "name": "2", "net": "3V3"}
+      ]
+    }
+  ]
+}

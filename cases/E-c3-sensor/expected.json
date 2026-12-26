@@ -1,0 +1,8 @@
+{
+  "case": "E-c3-sensor",
+  "mcu": "esp32c3",
+  "counts": {"fatal": 0, "warn": 1, "info": 2},
+  "ids": ["C3_STRAPPING", "C3_UART0", "C3_USB"],
+  "forbid_ids": ["PIN_MISMATCH", "NO_FIRMWARE", "NET_NO_FACT", "MCU_MISMATCH", "LEVEL_5V_INPUT"],
+  "note": "三款芯片之 C3：三个 strapping 脚全占、USB/UART0 用默认脚、固件引脚来自生成的 pins.h（零脱钩）"
+}
